@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Vortex Framework — Bettercap Operations Dashboard. Independent WiFi WPA capture/cracking and ARP full-duplex traffic interception modules.">
+    <title>⚡ VORTEX // OPERATIONS COMMAND · BETTERCAP CORE</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/bettercap.css">
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body>
+
+<!-- Floating Toast Container -->
+<div class="bc-toast-container" id="toastContainer" aria-live="polite"></div>
+
+<div class="app-container">
+
+    <!-- ===== COMMAND HEADER ===== -->
+    <header class="header">
+        <h1 class="header__logo">
+            <span class="tornado">⚡</span>
+            VORTEX
+        </h1>
+        <p class="header__sub">DEFENSE-TECH OPERATIONS HUB · DUAL SUBSYSTEM CONTROL</p>
+        <div class="bc-header-actions">
+            <a href="/" class="btn btn--ghost btn--sm">[MAIN_DASHBOARD]</a>
+            <div class="connection-status disconnected" id="connStatus">
+                <span class="dot"></span>
+                <span id="connLabel">INITIALIZING LINK...</span>
+            </div>
+            <button class="btn btn--ghost btn--sm" onclick="checkSystemCapabilities()" title="Audit tools and permissions">
+                [SYS_AUDIT]
+            </button>
+        </div>
+    </header>
+
+    <!-- ===== SYSTEM READINESS HUD ===== -->
+    <div class="bc-system-hud" id="systemHud">
+        <div class="bc-hud-item" id="toolBettercap" title="Bettercap binary status">
+            <span class="bc-hud-dot"></span>
+            <span class="bc-hud-name">[BETTERCAP]</span>
+            <span class="bc-hud-status">CHECKING...</span>
+        </div>
+        <div class="bc-hud-item" id="toolTshark" title="TShark sniffer binary status">
+            <span class="bc-hud-dot"></span>
+            <span class="bc-hud-name">[TSHARK]</span>
+            <span class="bc-hud-status">CHECKING...</span>
+        </div>
+        <div class="bc-hud-item" id="toolAircrack" title="Aircrack-ng wireless suite status">
+            <span class="bc-hud-dot"></span>
+            <span class="bc-hud-name">[AIRCRACK]</span>
+            <span class="bc-hud-status">CHECKING...</span>
+        </div>
+        <div class="bc-hud-item" id="toolHashcat" title="Hashcat password recovery engine status">
+            <span class="bc-hud-dot"></span>
+            <span class="bc-hud-name">[HASHCAT]</span>
+            <span class="bc-hud-status">CHECKING...</span>
+        </div>
+        <div class="bc-hud-item" id="toolArpScan" title="ARP-Scan host discovery tool status">
+            <span class="bc-hud-dot"></span>
+            <span class="bc-hud-name">[ARP_SCAN]</span>
+            <span class="bc-hud-status">CHECKING...</span>
+        </div>
+        <div class="bc-hud-item" id="toolPrivileges" title="Process execution privilege level">
+            <span class="bc-hud-dot"></span>
+            <span class="bc-hud-name">[PRIVILEGE]</span>
+            <span class="bc-hud-status" id="privLabel">CHECKING...</span>
+        </div>
+    </div>
+
+    <!-- ===== INTERFACE SELECTOR ===== -->
+    <div class="card fade-in" id="ifaceCard">
+        <div class="card__header">
+            <div class="card__title"><span class="icon">📡</span> NETWORK INTERFACE SUBSYSTEM</div>
+            <div class="btn-group">
+                <button class="btn btn--ghost btn--sm" id="btnDetectIface" onclick="detectInterfaces()">[DETECT_INTERFACES]</button>
+                <button class="btn btn--ghost btn--sm" id="btnDetectGw" onclick="detectGateway()">[RESOLVE_GATEWAY]</button>
+            </div>
+        </div>
+        <div class="card__body">
+            <div class="bc-iface-grid">
+                <div class="form-row">
+                    <label>Active Interface Target <span class="bc-label-sub" id="ifaceDetails">Select physical network adapter</span></label>
+                    <div class="bc-select-wrapper">
+                        <select id="bcIfaceSelect" class="bc-select" onchange="onInterfaceChanged()">
+                            <option value="">— Detecting interfaces... —</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <label>Subnet Gateway IP <span class="bc-label-sub">Upstream Router / AP IP</span></label>
+                    <div class="bc-input-with-action">
+                        <input id="bcGateway" class="bc-input" placeholder="Detecting default gateway..." readonly>
+                        <button class="btn btn--ghost btn--sm" onclick="detectGateway()" title="Refresh Gateway">[REFRESH]</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODULE TABS ===== -->
+    <nav class="bc-module-tabs" id="moduleTabs">
+        <button class="bc-tab active" data-target="wifi-module" onclick="switchModule('wifi-module', this)">
+            <span class="bc-tab__icon">📶</span>
+            <span class="bc-tab__label">[MODULE_A // RF_CAPTURE_CRACK]</span>
+            <span class="bc-tab__badge" id="wifiBadge" style="display:none;">0</span>
+        </button>
+        <button class="bc-tab" data-target="arp-module" onclick="switchModule('arp-module', this)">
+            <span class="bc-tab__icon">🕸️</span>
+            <span class="bc-tab__label">[MODULE_B // ARP_FULL_DUPLEX_SNIFFER]</span>
+            <span class="bc-tab__badge bc-tab__badge--live" id="arpBadge" style="display:none;">LIVE</span>
+        </button>
+    </nav>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- MODULE A: WiFi WPA Capture & Cracking                             -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <section id="wifi-module" class="bc-module active">
+
+        <!-- Info Panel -->
+        <div class="info-panel fade-in">
+            <div class="info-panel__title">[PROTOCOL BRIEF // RF_RECON_CRACK]</div>
+            <div class="info-panel__text">
+                Autonomous RF operations module. Conduct spectrum reconnaissance, execute targeted 802.11 deauthentication vectors,
+                intercept <strong>WPA/WPA2 4-Way Handshakes</strong> and <strong>PMKID hashes</strong>, and recover passphrases
+                via <strong>Aircrack-ng (CPU)</strong> or <strong>Hashcat Mode 22000 (GPU)</strong>.
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <!-- AP Scanner -->
+            <div class="card fade-in">
+                <div class="card__header">
+                    <div class="card__title"><span class="icon">📡</span> RF Spectrum Reconnaissance</div>
+                    <div class="btn-group">
+                        <input id="wifiApSearch" class="bc-filter-input bc-filter-input--sm" placeholder="Filter SSID / BSSID..." oninput="filterAccessPoints()">
+                        <button class="btn btn--primary btn--sm" id="btnWifiScan" onclick="wifiScan()">[SCAN_APS]</button>
+                    </div>
+                </div>
+                <div class="card__body">
+                    <div id="wifiApTable">
+                        <div class="bc-empty-state">
+                            <div class="bc-empty-state__icon">📡</div>
+                            <div class="bc-empty-state__text">Select an interface and click [SCAN_APS] to discover nearby wireless targets.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Capture Controls -->
+            <div class="card fade-in">
+                <div class="card__header">
+                    <div class="card__title"><span class="icon">🎯</span> Handshake Acquisition Engine</div>
+                    <div class="bc-status-pill" id="captureStatusPill">
+                        <span class="bc-status-dot"></span>
+                        <span id="captureStatusText">IDLE</span>
+                    </div>
+                </div>
+                <div class="card__body">
+                    <div id="captureControls">
+                        <div class="bc-target-info" id="captureTargetInfo">
+                            <div class="bc-empty-state">
+                                <div class="bc-empty-state__icon">🎯</div>
+                                <div class="bc-empty-state__text">Designate a target access point from the spectrum table to arm capture subsystem.</div>
+                            </div>
+                        </div>
+                        <div class="bc-capture-actions" id="captureActions" style="display:none;">
+                            <div class="bc-target-card" id="selectedTargetCard">
+                                <div class="bc-target-card__header">
+                                    <span class="bc-target-tag">ARMED TARGET</span>
+                                    <span class="badge badge--wpa2" id="targetSec">WPA2</span>
+                                </div>
+                                <div class="bc-target-card__ssid" id="targetSSID">—</div>
+                                <div class="bc-target-card__meta">
+                                    <span>BSSID: <code id="targetBSSID">—</code></span>
+                                    <span>Channel: <strong id="targetCH">—</strong></span>
+                                </div>
+                            </div>
+                            <div class="bc-toggle-row">
+                                <label class="bc-toggle">
+                                    <input type="checkbox" id="deauthToggle" checked>
+                                    <span class="bc-toggle__slider"></span>
+                                </label>
+                                <span><strong>Broadcast 802.11 Deauth Frames</strong> (Forces client re-association to harvest 4-way handshake)</span>
+                            </div>
+                            <div class="btn-group" style="margin-top:14px;">
+                                <button class="btn btn--primary" id="btnStartCapture" onclick="startCapture()">[START_CAPTURE]</button>
+                                <button class="btn btn--danger btn--sm" id="btnStopCapture" onclick="stopCapture()">[TERMINATE_CAPTURE]</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Captured Handshakes & Cracking -->
+        <div class="main-grid">
+            <div class="card fade-in">
+                <div class="card__header">
+                    <div class="card__title"><span class="icon">📦</span> Cryptographic Capture Vault</div>
+                    <button class="btn btn--ghost btn--sm" onclick="listHandshakes()">[SYNC_VAULT]</button>
+                </div>
+                <div class="card__body">
+                    <div id="handshakeList">
+                        <div class="bc-empty-state">
+                            <div class="bc-empty-state__icon">📦</div>
+                            <div class="bc-empty-state__text">Vault empty. Capture EAPOL/PMKID handshakes above or sync workspace/handshakes/.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card fade-in">
+                <div class="card__header">
+                    <div class="card__title"><span class="icon">🔓</span> Entropy Recovery Subsystem</div>
+                    <div class="bc-status-pill" id="crackStatusPill">
+                        <span class="bc-status-dot"></span>
+                        <span id="crackStatusText">IDLE</span>
+                    </div>
+                </div>
+                <div class="card__body">
+                    <div class="form-row">
+                        <label>Target Capture File</label>
+                        <select id="crackFileSelect" class="bc-select">
+                            <option value="">— Select capture file —</option>
+                        </select>
+                    </div>
+                    <div class="form-row">
+                        <label>Wordlist Dictionary</label>
+                        <input id="crackWordlist" class="bc-input" value="/usr/share/wordlists/rockyou.txt" placeholder="/path/to/wordlist.txt">
+                        <div class="bc-wordlist-presets">
+                            <span class="bc-preset-label">Presets:</span>
+                            <button type="button" class="bc-preset-chip" onclick="setWordlist('/usr/share/wordlists/rockyou.txt')">rockyou.txt</button>
+                            <button type="button" class="bc-preset-chip" onclick="setWordlist('/usr/share/wordlists/fasttrack.txt')">fasttrack.txt</button>
+                            <button type="button" class="bc-preset-chip" onclick="setWordlist('/usr/share/wordlists/dirb/common.txt')">dirb common</button>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <label>Cracking Engine</label>
+                        <div class="bc-engine-select">
+                            <button class="bc-engine-btn selected" id="engineAircrack" onclick="selectEngine('aircrack')">
+                                [CPU] Aircrack-ng
+                            </button>
+                            <button class="bc-engine-btn" id="engineHashcat" onclick="selectEngine('hashcat')">
+                                [GPU] Hashcat Mode 22000
+                            </button>
+                        </div>
+                    </div>
+                    <div class="btn-group" style="margin-top:14px;">
+                        <button class="btn btn--primary" id="btnStartCrack" onclick="startCrack()">[START_CRACK]</button>
+                        <button class="btn btn--danger btn--sm" id="btnStopCrack" onclick="stopCrack()">[ABORT_TASK]</button>
+                    </div>
+
+                    <!-- Password Found Notification Banner -->
+                    <div id="crackResult" style="display:none; margin-top:16px;"></div>
+
+                    <div class="terminal bc-crack-terminal" id="crackTerminal" style="margin-top:14px; max-height:200px;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- WiFi Module Terminal -->
+        <div class="card fade-in">
+            <div class="card__header">
+                <div class="card__title"><span class="icon">🖥️</span> RF Subsystem Telemetry Stream</div>
+                <button class="btn btn--ghost btn--sm" onclick="clearTerm('wifiTerminal')">[CLEAR_BUFFER]</button>
+            </div>
+            <div class="card__body">
+                <div class="terminal" id="wifiTerminal" style="max-height:260px;"></div>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- MODULE B: ARP Full-Duplex & Live Sniffer                          -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <section id="arp-module" class="bc-module">
+
+        <!-- Info Panel -->
+        <div class="info-panel fade-in">
+            <div class="info-panel__title">[PROTOCOL BRIEF // SUBNET_INTERCEPTION_CORE]</div>
+            <div class="info-panel__text">
+                Layer-3 bidirectional traffic interception via <strong>full-duplex ARP cache poisoning</strong>.
+                High-frequency packet dissection engine streams headers in real-time with protocol segmentation,
+                microsecond inspection, and automated plaintext credential harvesting.
+            </div>
+        </div>
+
+        <!-- ARP Controls + Host Discovery -->
+        <div class="main-grid">
+            <div class="card fade-in">
+                <div class="card__header">
+                    <div class="card__title"><span class="icon">⚡</span> ARP Cache Poisoning Configuration</div>
+                    <div class="bc-status-pill" id="arpStatusPill">
+                        <span class="bc-status-dot"></span>
+                        <span id="arpStatusText">INACTIVE</span>
+                    </div>
+                </div>
+                <div class="card__body">
+                    <div class="bc-toggle-row">
+                        <label class="bc-toggle">
+                            <input type="checkbox" id="fullduplexToggle" checked>
+                            <span class="bc-toggle__slider"></span>
+                        </label>
+                        <span><strong>Full-Duplex Poisoning</strong> (Poison target and gateway for complete bidirectional interception)</span>
+                    </div>
+                    <div class="bc-toggle-row">
+                        <label class="bc-toggle">
+                            <input type="checkbox" id="sslstripToggle">
+                            <span class="bc-toggle__slider"></span>
+                        </label>
+                        <span><strong>SSL Strip Proxy</strong> (Downgrade HTTPS connections to plaintext HTTP)</span>
+                    </div>
+                    <div class="form-row" style="margin-top:14px;">
+                        <label>Target Subnet IPs <span class="bc-label-sub">(Comma-separated. Leave blank to target entire subnet)</span></label>
+                        <div class="bc-input-with-action">
+                            <input id="arpTargets" class="bc-input" placeholder="e.g. 192.168.1.15, 192.168.1.42">
+                            <button class="btn btn--ghost btn--sm" onclick="clearTargets()" title="Clear target IPs">[CLEAR]</button>
+                        </div>
+                    </div>
+                    <div class="btn-group" style="margin-top:14px;">
+                        <button class="btn btn--primary" id="btnArpStart" onclick="startArpSpoof()">[START_ARP_SPOOF]</button>
+                        <button class="btn btn--danger btn--sm" id="btnArpStop" onclick="stopArpSpoof()">[TERMINATE_SPOOF]</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card fade-in">
+                <div class="card__header">
+                    <div class="card__title"><span class="icon">🌐</span> Subnet Host Enumeration</div>
+                    <div class="btn-group">
+                        <button class="btn btn--ghost btn--sm" onclick="addAllHostsToTargets()" title="Target all discovered hosts">[TARGET_ALL]</button>
+                        <button class="btn btn--primary btn--sm" id="btnDiscoverHosts" onclick="discoverHosts()">[DISCOVER_HOSTS]</button>
+                    </div>
+                </div>
+                <div class="card__body">
+                    <div id="hostTable">
+                        <div class="bc-empty-state">
+                            <div class="bc-empty-state__icon">🌐</div>
+                            <div class="bc-empty-state__text">Trigger [DISCOVER_HOSTS] to map active endpoints, ARP addresses, and MAC vendors.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Sniffer Card -->
+        <div class="card fade-in" id="snifferCard">
+            <div class="card__header">
+                <div class="card__title">
+                    <span class="icon">🦈</span> Live Packet Dissection Engine
+                    <span class="bc-pulse-dot" id="snifferPulseDot" style="display:none;"></span>
+                </div>
+                <div class="btn-group">
+                    <div class="bc-filter-wrap">
+                        <input id="snifferFilter" class="bc-filter-input" placeholder="Search IP, port, host, info..." oninput="onFilterInputChanged()" onkeydown="if(event.key==='Enter')applySnifferFilter()">
+                        <button class="btn btn--ghost btn--sm" onclick="clearSnifferFilter()" title="Clear search">✕</button>
+                    </div>
+                    <button class="btn btn--primary btn--sm" id="btnSnifferStart" onclick="startSniffer()">[START_STREAM]</button>
+                    <button class="btn btn--danger btn--sm" id="btnSnifferStop" onclick="stopSniffer()">[HALT_STREAM]</button>
+                    <button class="btn btn--ghost btn--sm" id="btnToggleScroll" onclick="toggleAutoScroll()" title="Toggle auto-scroll">[AUTOSCROLL]</button>
+                    <button class="btn btn--ghost btn--sm" onclick="exportPacketsJSON()" title="Export captured packets to JSON">[EXPORT_JSON]</button>
+                    <button class="btn btn--ghost btn--sm" onclick="clearPacketStream()" title="Clear packet list">[PURGE_STREAM]</button>
+                </div>
+            </div>
+
+            <div class="card__body" style="padding:0;">
+
+                <!-- Stats Bar -->
+                <div class="bc-stats-bar" id="snifferStatsBar">
+                    <div class="bc-stat">
+                        <span class="bc-stat__label">TOTAL PACKETS</span>
+                        <span class="bc-stat__value" id="statPackets">0</span>
+                    </div>
+                    <div class="bc-stat bc-stat--dns">
+                        <span class="bc-stat__label">DNS</span>
+                        <span class="bc-stat__value" id="statDNS">0</span>
+                    </div>
+                    <div class="bc-stat bc-stat--http">
+                        <span class="bc-stat__label">HTTP</span>
+                        <span class="bc-stat__value" id="statHTTP">0</span>
+                    </div>
+                    <div class="bc-stat bc-stat--tls">
+                        <span class="bc-stat__label">TLS</span>
+                        <span class="bc-stat__value" id="statTLS">0</span>
+                    </div>
+                    <div class="bc-stat bc-stat--arp">
+                        <span class="bc-stat__label">ARP</span>
+                        <span class="bc-stat__value" id="statARP">0</span>
+                    </div>
+                    <div class="bc-stat bc-stat--tcp">
+                        <span class="bc-stat__label">TCP</span>
+                        <span class="bc-stat__value" id="statTCP">0</span>
+                    </div>
+                    <div class="bc-stat bc-stat--udp">
+                        <span class="bc-stat__label">UDP</span>
+                        <span class="bc-stat__value" id="statUDP">0</span>
+                    </div>
+                    <div class="bc-stat bc-stat--cred" id="statCredContainer" onclick="scrollToCredentials()">
+                        <span class="bc-stat__label">CREDENTIALS</span>
+                        <span class="bc-stat__value" id="statCreds">0</span>
+                    </div>
+                </div>
+
+                <!-- Protocol Filter Pills Toolbar -->
+                <div class="bc-proto-pills-bar">
+                    <span class="bc-proto-pills-label">FILTER:</span>
+                    <button class="bc-proto-pill active" data-proto="ALL" onclick="setProtoFilter('ALL', this)">ALL</button>
+                    <button class="bc-proto-pill" data-proto="DNS" onclick="setProtoFilter('DNS', this)">DNS</button>
+                    <button class="bc-proto-pill" data-proto="HTTP" onclick="setProtoFilter('HTTP', this)">HTTP</button>
+                    <button class="bc-proto-pill" data-proto="TLS" onclick="setProtoFilter('TLS', this)">TLS/SSL</button>
+                    <button class="bc-proto-pill" data-proto="ARP" onclick="setProtoFilter('ARP', this)">ARP</button>
+                    <button class="bc-proto-pill" data-proto="TCP" onclick="setProtoFilter('TCP', this)">TCP</button>
+                    <button class="bc-proto-pill" data-proto="UDP" onclick="setProtoFilter('UDP', this)">UDP</button>
+                    <button class="bc-proto-pill bc-proto-pill--cred" data-proto="CRED" onclick="setProtoFilter('CRED', this)">CREDENTIALS</button>
+                </div>
+
+                <!-- Packet Table Header -->
+                <div class="bc-packet-header">
+                    <span class="bc-pkt-col bc-pkt-no">#</span>
+                    <span class="bc-pkt-col bc-pkt-time">TIME</span>
+                    <span class="bc-pkt-col bc-pkt-src">SOURCE</span>
+                    <span class="bc-pkt-col bc-pkt-dst">DESTINATION</span>
+                    <span class="bc-pkt-col bc-pkt-proto">PROTO</span>
+                    <span class="bc-pkt-col bc-pkt-len">LEN</span>
+                    <span class="bc-pkt-col bc-pkt-info">DECODED FRAME TELEMETRY</span>
+                </div>
+
+                <!-- Packet Stream Container -->
+                <div class="bc-packet-stream" id="packetStream">
+                    <div class="bc-empty-state bc-empty-state--compact" id="packetEmptyState">
+                        <div class="bc-empty-state__icon">🦈</div>
+                        <div class="bc-empty-state__text">Packet dissection engine idle. Select interface and engage [START_STREAM].</div>
+                    </div>
+                </div>
+
+                <!-- Interactive Packet Detail Drawer / Inspector -->
+                <div class="bc-packet-inspector" id="packetInspector" style="display:none;">
+                    <div class="bc-inspector-header">
+                        <div class="bc-inspector-title">
+                            <span class="bc-inspector-badge" id="inspProto">DNS</span>
+                            <span>PACKET #<span id="inspNum">1</span> DEEP ANALYSIS</span>
+                            <span class="bc-inspector-time" id="inspTime">00:00:00</span>
+                        </div>
+                        <div class="btn-group">
+                            <button class="btn btn--ghost btn--xs" onclick="copyInspectorDetails()" title="Copy packet details">[COPY]</button>
+                            <button class="btn btn--ghost btn--xs" onclick="closeInspector()" title="Close details">✕</button>
+                        </div>
+                    </div>
+                    <div class="bc-inspector-body">
+                        <!-- Visual Direction Flow -->
+                        <div class="bc-flow-visual">
+                            <div class="bc-flow-node bc-flow-src">
+                                <span class="bc-flow-node__label">SOURCE</span>
+                                <span class="bc-flow-node__val" id="inspSrc">—</span>
+                                <div class="bc-flow-actions">
+                                    <button class="bc-flow-btn" onclick="filterByField('src')">Filter</button>
+                                    <button class="bc-flow-btn" onclick="addNodeToTargets('src')">+ Target</button>
+                                </div>
+                            </div>
+                            <div class="bc-flow-arrow">
+                                <span class="bc-flow-len" id="inspLen">0 bytes</span>
+                                <span class="bc-flow-arrow__line">─────▶</span>
+                            </div>
+                            <div class="bc-flow-node bc-flow-dst">
+                                <span class="bc-flow-node__label">DESTINATION</span>
+                                <span class="bc-flow-node__val" id="inspDst">—</span>
+                                <div class="bc-flow-actions">
+                                    <button class="bc-flow-btn" onclick="filterByField('dst')">Filter</button>
+                                    <button class="bc-flow-btn" onclick="addNodeToTargets('dst')">+ Target</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bc-inspector-info-row">
+                            <span class="bc-inspector-info-label">Frame Summary:</span>
+                            <div class="bc-inspector-info-val" id="inspInfo">—</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Credential Alert Panel -->
+        <div class="card fade-in" id="credentialPanel" style="display:none;">
+            <div class="card__header">
+                <div class="card__title" style="color:var(--accent-red);"><span class="icon">🔑</span> Extracted Plaintext Credentials &amp; Auth Tokens</div>
+                <button class="btn btn--ghost btn--sm" onclick="clearCredentials()">[PURGE_RECORDS]</button>
+            </div>
+            <div class="card__body">
+                <div id="credentialList"></div>
+            </div>
+        </div>
+
+        <!-- ARP Module Terminal -->
+        <div class="card fade-in">
+            <div class="card__header">
+                <div class="card__title"><span class="icon">🖥️</span> Interception Core Telemetry Stream</div>
+                <button class="btn btn--ghost btn--sm" onclick="clearTerm('arpTerminal')">[CLEAR_BUFFER]</button>
+            </div>
+            <div class="card__body">
+                <div class="terminal" id="arpTerminal" style="max-height:240px;"></div>
+            </div>
+        </div>
+
+    </section>
+
+    <!-- ===== GLOBAL CONTROLS ===== -->
+    <div class="bc-global-controls">
+        <button class="btn btn--danger" id="btnEmergencyStop" onclick="fullModuleStop()">🛑 [EMERGENCY_KILLSWITCH // ALL_MODULES]</button>
+    </div>
+
+    <footer class="footer">
+        ⚡ VORTEX FRAMEWORK // BETTERCAP DEFENSE-TECH OPERATIONS HUB
+        <br>RESTRICTED ACCESS · AUTHORIZED SECURITY TELEMETRY ONLY
+    </footer>
+
+</div>
+
+<script src="/js/bettercap.js"></script>
+</body>
+</html>

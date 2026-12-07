@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Vortex Framework — Defense-Tech SIGINT and Wireless Security Audit Command Console.">
+    <title>⚡ VORTEX // DEFENSE-TECH SOC AUDIT CONSOLE</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+<body>
+
+<div class="app-container">
+
+    <!-- ===== COMMAND HEADER ===== -->
+    <header class="header">
+        <h1 class="header__logo">
+            <span class="tornado">⚡</span>
+            VORTEX
+        </h1>
+        <p class="header__sub">Tactical Wireless Security Audit &amp; SIGINT Framework</p>
+        <div class="connection-status disconnected" id="connStatus">
+            <span class="dot"></span>
+            <span id="connLabel">INITIALIZING LINK...</span>
+        </div>
+    </header>
+
+    <!-- ===== PIPELINE VISUALIZATION (HIGH-DENSITY STEPPER) ===== -->
+    <div class="pipeline" id="pipeline">
+        <div class="pipeline__stage" id="pStage1">
+            <span class="pipeline__num">[STAGE 01]</span>
+            <div class="pipeline__title">ENV_AUDIT</div>
+            <div class="pipeline__desc">Hardware &amp; Driver Capability Verification</div>
+        </div>
+        <div class="pipeline__stage" id="pStage2">
+            <span class="pipeline__num">[STAGE 02]</span>
+            <div class="pipeline__title">RF_ACQUISITION</div>
+            <div class="pipeline__desc">Spectrum Recon, Deauth &amp; Handshake Capture</div>
+        </div>
+        <div class="pipeline__stage" id="pStage3">
+            <span class="pipeline__num">[STAGE 03]</span>
+            <div class="pipeline__title">INTERCONNECT</div>
+            <div class="pipeline__desc">Managed Mode Transition &amp; DHCP Ingress</div>
+        </div>
+        <div class="pipeline__stage" id="pStage4">
+            <span class="pipeline__num">[STAGE 04]</span>
+            <div class="pipeline__title">MITM_EXPLOIT</div>
+            <div class="pipeline__desc">Full-Duplex Layer-3 Interception Core</div>
+        </div>
+    </div>
+
+    <!-- ===== STAGE 1: ENVIRONMENT CHECK ===== -->
+    <div class="panel visible" id="stage1Panel">
+        <div class="section-label">// STAGE 01 — SUBSYSTEM VERIFICATION &amp; ADAPTER AUDIT</div>
+
+        <div class="info-panel fade-in">
+            <div class="info-panel__title">[PROTOCOL BRIEF // STAGE_01]</div>
+            <div class="info-panel__text">
+                Prior to RF transmission or passive capture, the host architecture is audited for core security toolchains
+                (<strong>wifite</strong>, <strong>bettercap</strong>, <strong>aircrack-ng suite</strong>)
+                and valid physical <strong>wireless network interfaces</strong> supporting IEEE 802.11 <strong>monitor mode</strong> injection.
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <!-- Dependencies -->
+            <div class="card fade-in">
+                <div class="card__header">
+                    <div class="card__title"><span class="icon">🔍</span> System Dependencies &amp; Tools</div>
+                    <button class="btn btn--primary btn--sm" id="btnEnvCheck" onclick="runEnvCheck()">
+                        [INIT_ENV_AUDIT]
+                    </button>
+                </div>
+                <div class="card__body">
+                    <div id="depResults">
+                        <p style="color:var(--text-dim); font-family:'JetBrains Mono',monospace; font-size:0.75rem;">Awaiting audit trigger. Click [INIT_ENV_AUDIT] to scan system binaries.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interfaces -->
+            <div class="card fade-in">
+                <div class="card__header">
+                    <div class="card__title"><span class="icon">📡</span> Network Adapters &amp; RF PHY</div>
+                </div>
+                <div class="card__body">
+                    <div id="ifaceList">
+                        <p style="color:var(--text-dim); font-family:'JetBrains Mono',monospace; font-size:0.75rem;">Run environment audit to enumerate hardware adapters.</p>
+                    </div>
+                    <div id="ifaceSelect" style="display:none; margin-top:14px;">
+                        <div class="form-row">
+                            <label>Designated Interface Target</label>
+                            <select id="ifaceDropdown" class="form-row input" style="background:var(--bg-terminal); border:1px solid var(--border-slate); border-radius:2px; padding:8px 12px; color:var(--text-primary); font-family:'JetBrains Mono',monospace; font-size:0.8rem;">
+                            </select>
+                        </div>
+                        <button class="btn btn--success btn--sm" onclick="selectInterface()">[LOCK_INTERFACE]</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== STAGE 2: WIRELESS ACQUISITION ===== -->
+    <div class="panel" id="stage2Panel">
+        <div class="section-label">// STAGE 02 — RF TARGET RECON &amp; CIPHERTEXT HARVEST</div>
+
+        <div class="info-panel fade-in">
+            <div class="info-panel__title">[PROTOCOL BRIEF // STAGE_02]</div>
+            <div class="info-panel__text">
+                Target acquisition initiates IEEE 802.11 Beacon frame capture across 2.4/5GHz spectrum channels.
+                Forced re-association via targeted <strong>802.11 Deauth frames</strong> accelerates capture of
+                the cryptographic <strong>EAPOL 4-Way Handshake</strong> or <strong>PMKID</strong> hash for offline key recovery.
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <!-- Network scan / Wifite controls -->
+            <div class="card fade-in">
+                <div class="card__header">
+                    <div class="card__title"><span class="icon">📶</span> Detected BSSID / SSID Targets</div>
+                    <div class="btn-group">
+                        <button class="btn btn--ghost btn--sm" onclick="scanNetworks()">[RF_SCAN]</button>
+                        <button class="btn btn--primary btn--sm" id="btnWifite" onclick="runWifite()">[DEPLOY_WIFITE]</button>
+                    </div>
+                </div>
+                <div class="card__body">
+                    <div id="networkTable">
+                        <p style="color:var(--text-dim); font-family:'JetBrains Mono',monospace; font-size:0.75rem;">Click [RF_SCAN] to enumerate wireless spectrum or [DEPLOY_WIFITE] for automated capture.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Terminal output -->
+            <div class="card fade-in">
+                <div class="card__header">
+                    <div class="card__title"><span class="icon">🖥️</span> Subsystem Telemetry Stream</div>
+                    <button class="btn btn--danger btn--sm" onclick="stopProcess()">[HALT]</button>
+                </div>
+                <div class="card__body">
+                    <div class="terminal" id="terminal2"></div>
+                    <div class="terminal__input-row">
+                        <input class="terminal__input" id="termInput" placeholder="Command input parameter..." onkeydown="if(event.key==='Enter')sendInput()">
+                        <button class="btn btn--ghost btn--sm" onclick="sendInput()">Send</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== STAGE 3: INTERCONNECT ===== -->
+    <div class="panel" id="stage3Panel">
+        <div class="section-label">// STAGE 03 — SUBNET BRIDGE &amp; DHCP LEASE ACQUISITION</div>
+
+        <div class="info-panel fade-in">
+            <div class="info-panel__title">[PROTOCOL BRIEF // STAGE_03]</div>
+            <div class="info-panel__text">
+                Transitions the RF transceiver from raw <strong>monitor mode</strong> back into IEEE 802.11 <strong>managed client mode</strong>.
+                NetworkManager associates with the authenticated SSID, executes the 4-way handshake using recovered credentials, and requests
+                an assigned IPv4 address via <strong>DHCP DORA lease</strong>.
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <!-- Credentials -->
+            <div class="card fade-in">
+                <div class="card__header">
+                    <div class="card__title"><span class="icon">🔑</span> Authenticated Target Credentials</div>
+                </div>
+                <div class="card__body">
+                    <div id="credDisplay">
+                        <div class="form-row">
+                            <label>Target SSID (Network Identifier)</label>
+                            <input id="inputSSID" placeholder="SSID_Identifier" value="">
+                        </div>
+                        <div class="form-row">
+                            <label>Decrypted PSK / WPA Key</label>
+                            <input id="inputPass" placeholder="DecryptedPSK" value="">
+                        </div>
+                        <button class="btn btn--success" onclick="connectNetwork()">
+                            [INIT_SUBNET_INGRESS]
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Connection status -->
+            <div class="card fade-in">
+                <div class="card__header">
+                    <div class="card__title"><span class="icon">🌐</span> Telemetry &amp; Link State</div>
+                </div>
+                <div class="card__body">
+                    <div id="connInfo">
+                        <div class="status-row">
+                            <span class="label">Link Status</span>
+                            <span class="value" id="connState">INACTIVE</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="label">Interface</span>
+                            <span class="value" id="connIface">—</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="label">Associated BSSID</span>
+                            <span class="value" id="connSSID">—</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="label">Assigned IPv4</span>
+                            <span class="value" id="connIP">—</span>
+                        </div>
+                    </div>
+                    <div class="terminal" id="terminal3" style="margin-top:14px;max-height:200px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== STAGE 4: POST-EXPLOITATION ===== -->
+    <div class="panel" id="stage4Panel">
+        <div class="section-label">// STAGE 04 — LAYER-3 MITM &amp; TELEMETRY HARVESTING</div>
+
+        <div class="info-panel fade-in">
+            <div class="info-panel__title">[PROTOCOL BRIEF // STAGE_04]</div>
+            <div class="info-panel__text">
+                Once interconnected to the subnet gateway, <strong>Bettercap</strong> deploys targeted or broadcast
+                <strong>ARP cache poisoning</strong> (mapping the router's IP to the attacker MAC address).
+                Bidirectional traffic flows through the interceptor engine, enabling real-time packet inspection,
+                protocol downgrades (SSL Strip), and credential harvesting.
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <!-- Strategy selection -->
+            <div class="card fade-in">
+                <div class="card__header">
+                    <div class="card__title"><span class="icon">🎯</span> Operational Interception Profile</div>
+                </div>
+                <div class="card__body">
+                    <div class="strategy-grid">
+                        <div class="strategy-card" id="strat1" onclick="selectStrategy(1)">
+                            <div class="emoji">🔍</div>
+                            <div class="name">[PROFILE_01 // PASSIVE_SNIFFER]</div>
+                            <div class="desc">Promiscuous broadcast capture and subnet host enumeration. Zero active injection. Silent posture.</div>
+                        </div>
+                        <div class="strategy-card" id="strat2" onclick="selectStrategy(2)">
+                            <div class="emoji">⚡</div>
+                            <div class="name">[PROFILE_02 // ACTIVE_FULL_MITM]</div>
+                            <div class="desc">Full-Duplex ARP poisoning, HTTP downgrade proxy, and real-time auth token inspection. High signature profile.</div>
+                        </div>
+                    </div>
+                    <div style="margin-top:16px;text-align:center;">
+                        <button class="btn btn--primary" id="btnBettercap" onclick="runBettercap()" disabled>
+                            [DEPLOY_INTERCEPTION_CORE]
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bettercap output -->
+            <div class="card fade-in">
+                <div class="card__header">
+                    <div class="card__title"><span class="icon">🖥️</span> Interception Core Stream</div>
+                    <button class="btn btn--danger btn--sm" onclick="stopProcess()">[HALT]</button>
+                </div>
+                <div class="card__body">
+                    <div class="terminal" id="terminal4"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== GLOBAL SYSTEM LOG ===== -->
+    <div class="section-label">// SYSTEM AUDIT &amp; REAL-TIME KERNEL FEED</div>
+    <div class="card fade-in">
+        <div class="card__header">
+            <div class="card__title"><span class="icon">📋</span> Central Subsystem Log</div>
+            <div class="btn-group">
+                <button class="btn btn--ghost btn--sm" onclick="clearTerminal('terminalMain')">Clear</button>
+                <button class="btn btn--danger btn--sm" onclick="fullReset()">[RESET_SYSTEM]</button>
+            </div>
+        </div>
+        <div class="card__body">
+            <div class="terminal" id="terminalMain" style="max-height:280px;"></div>
+        </div>
+    </div>
+
+    <!-- ===== BETTERCAP OPERATIONS MODULE CARD ===== -->
+    <div class="section-label">// INDEPENDENT OPERATIONS COMMAND</div>
+    <div class="card fade-in" style="border-color:var(--border-active); background: #090D16;">
+        <div class="card__header">
+            <div class="card__title"><span class="icon">🕸️</span> Bettercap Operations Center (Independent Subsystems)</div>
+            <a href="/bettercap" class="btn btn--primary btn--sm">[LAUNCH_OPERATIONS_CENTER]</a>
+        </div>
+        <div class="card__body">
+            <div class="strategy-grid">
+                <a href="/bettercap" class="strategy-card" style="text-decoration:none; color:inherit; cursor:pointer;">
+                    <div class="emoji">📶</div>
+                    <div class="name">[MODULE_A // RF_CAPTURE_CRACK]</div>
+                    <div class="desc">Autonomous wireless scan, targeted deauth capture, and hash recovery with Aircrack-ng or Hashcat mode 22000.</div>
+                </a>
+                <a href="/bettercap" class="strategy-card" style="text-decoration:none; color:inherit; cursor:pointer;">
+                    <div class="emoji">🦈</div>
+                    <div class="name">[MODULE_B // ARP_FULL_DUPLEX_SNIFFER]</div>
+                    <div class="desc">Real-time TShark packet stream, interactive packet inspection, credential harvester, and 2-way ARP spoofing.</div>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        ⚡ VORTEX FRAMEWORK // DEFENSE-TECH SIGINT &amp; WIRELESS AUDIT COMMAND SYSTEM
+        <br>RESTRICTED ACCESS · AUTHORIZED SECURITY TELEMETRY ONLY
+    </footer>
+
+</div>
+
+<script src="/js/app.js"></script>
+</body>
+</html>
