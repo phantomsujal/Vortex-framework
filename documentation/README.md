@@ -10,6 +10,11 @@ This directory centralizes all official project documentation, academic synopsis
 documentation/
 ├── convert_docs.py                    # Automated Markdown to PDF & DOCX conversion tool
 ├── README.md                          # Documentation index and usage instructions
+├── screenshots/                       # Vortex Studio (v2) UI & module screenshots
+│   ├── 01_vortex_ui_overview.png      # Overview & 4-stage pipeline console
+│   ├── 02_module_wpa_capture_crack.png# RF & Cracking (WPA handshake capture & crack)
+│   ├── 03_module_mitm_arp_spoof.png   # MITM & Sniffer (ARP spoofing & packet dissector)
+│   └── 04_executive_report_studio.png # Executive Report Studio & exports
 └── synopsis_and_artifacts/            # Central repository of synopsis and media artifacts
     ├── Vortex_Framework_Synopsis.md   # Complete Academic Pre-Project Synopsis
     ├── Vortex_Framework_Synopsis.pdf  # Publication-grade PDF (A4, academic styling, diagrams)
@@ -26,6 +31,28 @@ documentation/
     ├── project_timeline_gantt_*.jpg   # Timeline overview diagram
     └── project_gantt_chart_render.png # Alternative Gantt rendering
 ```
+
+---
+
+## UI & Module Screenshots
+
+Visual captures of the **Vortex Studio (v2)** web interface (`http://localhost:1337/v2`):
+
+### 1. Overview & 4-Stage Pipeline
+![Vortex Studio Overview & Pipeline](screenshots/01_vortex_ui_overview.png)
+*Posture snapshot, toolchain verification, hardware adapter locking, and guided 4-stage workflow navigation.*
+
+### 2. WPA Handshake Capture & Key Recovery Module
+![RF & Cracking Module](screenshots/02_module_wpa_capture_crack.png)
+*Wireless spectrum discovery, EAPOL handshake/PMKID capture vault, and Aircrack-ng / Hashcat 22000 cracking engine.*
+
+### 3. MITM & ARP Spoofing Module
+![MITM & ARP Spoofing Module](screenshots/03_module_mitm_arp_spoof.png)
+*Full-duplex ARP cache poisoning, SSL strip toggle, host discovery, protocol counters, and live TShark packet stream.*
+
+### 4. Executive Report Studio
+![Executive Report Studio](screenshots/04_executive_report_studio.png)
+*Overall security grading, executive takeaways, 5×5 risk heatmap, domain health bars, traffic mix, and multi-format exports (JSON, PDF, CSV, MD, HTML).*
 
 ---
 

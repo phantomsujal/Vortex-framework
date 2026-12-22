@@ -10,7 +10,26 @@
 
 ## 📌 Overview
 
-**The Vortex Framework** is a modular cybersecurity orchestration suite built for **educators, students, and authorized penetration testers**. It unifies Layer 2 IEEE 802.11 wireless auditing, fail-safe interface recovery, Wireshark-fidelity terminal packet dissection, Bettercap MITM orchestration, an extensible plugin engine, and a real-time Flask + Socket.IO Web Operations Console.
+**The Vortex Framework** is a modular cybersecurity orchestration suite built for **educators, students, and authorized penetration testers**. It unifies Layer 2 IEEE 802.11 wireless auditing, fail-safe interface recovery, Wireshark-fidelity terminal packet dissection, Bettercap MITM orchestration, an extensible plugin engine, and a real-time Flask + Socket.IO Web Operations Console (**Vortex Studio v2**).
+
+---
+
+## 🖥️ Interface Preview & Modules
+
+### Vortex Studio — Overview & 4-Stage Pipeline
+![Vortex Studio Overview & Pipeline](documentation/screenshots/01_vortex_ui_overview.png)
+*Unified command center featuring live posture scoring, hardware adapter locking, toolchain verification (`8/8 Ready`), and the guided 4-stage auditing pipeline (`/v2`).*
+
+| WPA Capture & Key Recovery Module | MITM & ARP Spoofing Module |
+| :---: | :---: |
+| ![RF & Cracking — WPA Capture and Key Recovery](documentation/screenshots/02_module_wpa_capture_crack.png) | ![MITM & Live Packet Dissector — ARP Spoofing](documentation/screenshots/03_module_mitm_arp_spoof.png) |
+| **RF & Cracking:** Access point discovery, EAPOL 4-way handshake / PMKID capture, capture vault management, and Aircrack-ng / Hashcat 22000 cracking. | **MITM & Sniffer:** Full-duplex ARP cache poisoning, optional SSL strip proxy, host discovery, protocol counters, and live TShark packet dissection. |
+
+### Executive Report Studio
+![Executive Report Studio](documentation/screenshots/04_executive_report_studio.png)
+*Evidence-backed security posture grading, 5×5 risk heatmap, domain health scoring, traffic protocol breakdown, and one-click JSON / PDF / CSV / MD / HTML export packages.*
+
+---
 
 ```
        ┌─────────────────────────────────────────────────────────────┐
@@ -60,8 +79,9 @@ Or invoke components directly:
 ./vortex_web.sh status      # Check PID and /api/health
 ./vortex_web.sh stop        # Stop Web Dashboard gracefully
 ```
-- **Main Dashboard & Plugin Console:** `http://localhost:1337`
-- **Bettercap Operations Hub (WiFi WPA + ARP Sniffer):** `http://localhost:1337/bettercap`
+- **Vortex Studio (New v2 UI):** `http://localhost:1337/v2`
+- **Main Dashboard & Plugin Console (Classic v1):** `http://localhost:1337`
+- **Bettercap Operations Hub (Classic v1):** `http://localhost:1337/bettercap`
 
 ### 3. Stop & Recover Network State (CLI)
 - Press **`q`** in the Wireshark live stream or **`Ctrl+C`** anywhere — Vortex's signal trap automatically un-poisons ARP tables (`SIGINT` to Bettercap), restores `net.ipv4.ip_forward`, tears down `*mon` monitor interfaces, and restarts `NetworkManager`.
@@ -135,6 +155,7 @@ vortex-framework/
 ├── documentation/                       # Manuals, academic synopsis & labs
 │   ├── USER_MANUAL.md                   # Complete install/start/use/stop manual
 │   ├── convert_docs.py                  # Markdown -> PDF & DOCX converter
+│   ├── screenshots/                     # Vortex Studio UI & module screenshots
 │   ├── labs/                            # 3 guided academic laboratory worksheets
 │   └── synopsis_and_artifacts/          # Pre-project synopsis, PDF/DOCX, diagrams
 └── tests/                               # Automated verification suite
