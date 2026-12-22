@@ -27,6 +27,7 @@ from flask_socketio import SocketIO, emit
 
 # Bettercap independent module backend
 from bettercap_api import register_bettercap_events
+import report_v2
 
 # ---------------------------------------------------------------------------
 # App setup
@@ -191,6 +192,18 @@ def bettercap_dashboard():
     """Serve the independent bettercap operations dashboard."""
     return send_from_directory("public", "bettercap.html")
 
+@app.route("/v2")
+@app.route("/v2/")
+@app.route("/v2/bettercap")
+def ui_v2():
+    """Serve the minimal futuristic Vortex UI v2 workspace."""
+    return send_from_directory("public/v2", "index.html")
+
+@app.route("/v2/<path:path>")
+def ui_v2_assets(path):
+    """Serve static assets for Vortex UI v2."""
+    return send_from_directory("public/v2", path)
+
 @app.route("/css/<path:path>")
 def css(path):
     return send_from_directory("public/css", path)
@@ -234,6 +247,182 @@ def api_reports():
 def api_download_report(filename):
     """Serve a generated report file safely from workspace/reports/."""
     return send_from_directory(str(REPORTS_DIR), filename)
+
+
+@app.route("/api/v2/workspace")
+def api_v2_workspace():
+    """Read-only workspace inventory for UI v2 (captures, credentials log, plugins, reports)."""
+    captures = []
+    seen_paths = set()
+    for label, directory in (("captures", CAPTURES_DIR), ("handshakes", HS_DIR), ("logs", LOGS_DIR)):
+        if not directory.exists():
+            continue
+        for ext in ("*.cap", "*.pcap", "*.pcapng"):
+            for f in directory.glob(ext):
+                resolved = str(f)
+                if resolved in seen_paths or not f.is_file():
+                    continue
+                seen_paths.add(resolved)
+                st = f.stat()
+                captures.append({
+                    "name": f.name,
+                    "path": resolved,
+                    "source": label,
+                    "size": st.st_size,
+                    "mtime": st.st_mtime,
+                    "modified": time.strftime("%Y-%m-%d %H:%M", time.localtime(st.st_mtime)),
+                })
+    captures.sort(key=lambda item: item["mtime"], reverse=True)
+    for item in captures:
+        item.pop("mtime", None)
+
+    cred_lines = []
+    creds_file = LOGS_DIR / "captured_credentials.txt"
+    if creds_file.exists():
+        raw_lines = [ln.strip() for ln in creds_file.read_text(errors="ignore").splitlines() if ln.strip()]
+        cred_lines = list(reversed(raw_lines[-50:]))
+
+    return jsonify({
+        "captures": captures,
+        "credentials_log": cred_lines,
+        "plugins": discover_plugins(),
+        "reports": list_reports(),
+    })
+
+
+_v2_report_cache = {"data": None}
+
+
+def _list_v2_report_files():
+    if not REPORTS_DIR.exists():
+        return []
+    files = []
+    for f in sorted(REPORTS_DIR.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
+        if not f.is_file() or f.name == report_v2.META_FILENAME:
+            continue
+        if f.suffix.lower() not in (".html", ".pdf", ".json", ".md", ".csv"):
+            continue
+        st = f.stat()
+        files.append({
+            "name": f.name,
+            "format": f.suffix.lstrip(".").upper(),
+            "size": st.st_size,
+            "modified": time.strftime("%Y-%m-%d %H:%M", time.localtime(st.st_mtime)),
+            "url": f"/api/reports/{f.name}",
+            "is_executive": f.name.startswith("vortex_exec_"),
+        })
+    return files
+
+
+@app.route("/api/v2/reports/bundle")
+def api_v2_reports_bundle():
+    """List all generated v2 executive and legacy audit report files."""
+    return jsonify({"reports": _list_v2_report_files()})
+
+
+@app.route("/api/v2/reports/latest")
+def api_v2_reports_latest():
+    """Return latest comprehensive assessment report (cached or freshly computed)."""
+    force_refresh = request.args.get("refresh") == "1"
+    if _v2_report_cache["data"] is None or force_refresh:
+        _v2_report_cache["data"] = report_v2.build_comprehensive_report(
+            WORKSPACE_DIR, LOGS_DIR, REPORTS_DIR
+        )
+    else:
+        # Always merge freshest persisted metadata/statuses
+        meta_state = report_v2.load_v2_report_state(REPORTS_DIR)
+        cached = _v2_report_cache["data"]
+        cached["metadata"] = meta_state["metadata"]
+        for f in cached.get("findings", []):
+            f["status"] = meta_state["finding_statuses"].get(f["id"], f.get("status", "open"))
+            f["analyst_note"] = meta_state["finding_notes"].get(f["id"], f.get("analyst_note", ""))
+        cached["posture"] = report_v2.compute_posture(cached.get("findings", []))
+
+    return jsonify({
+        "report": _v2_report_cache["data"],
+        "files": _list_v2_report_files(),
+    })
+
+
+@app.route("/api/v2/reports/generate", methods=["POST"])
+def api_v2_reports_generate():
+    """Generate and export an extensive HTML + JSON + MD + CSV + PDF audit package."""
+    payload = request.get_json(silent=True) or {}
+    include_pdf = bool(payload.get("include_pdf", True))
+    report = report_v2.build_comprehensive_report(
+        WORKSPACE_DIR, LOGS_DIR, REPORTS_DIR, metadata_override=payload
+    )
+    export_res = report_v2.export_report_bundle(report, REPORTS_DIR, render_pdf=include_pdf)
+    _v2_report_cache["data"] = report
+    return jsonify({
+        "report": report,
+        "export": export_res,
+        "files": _list_v2_report_files(),
+    })
+
+
+@app.route("/api/v2/reports/finding-status", methods=["POST"])
+def api_v2_reports_finding_status():
+    """Persist remediation status and analyst note for a finding ID."""
+    payload = request.get_json(silent=True) or {}
+    finding_id = str(payload.get("id", "")).strip()
+    status = str(payload.get("status", "")).strip()
+    note = payload.get("note")
+
+    allowed_statuses = {"open", "in_progress", "fixed", "accepted"}
+    if not finding_id or status not in allowed_statuses:
+        return jsonify({"error": "Invalid finding id or status"}), 400
+
+    meta_state = report_v2.load_v2_report_state(REPORTS_DIR)
+    meta_state["finding_statuses"][finding_id] = status
+    if note is not None:
+        meta_state["finding_notes"][finding_id] = str(note)[:1500]
+    report_v2.save_v2_report_state(REPORTS_DIR, meta_state)
+
+    if _v2_report_cache["data"] is None:
+        _v2_report_cache["data"] = report_v2.build_comprehensive_report(
+            WORKSPACE_DIR, LOGS_DIR, REPORTS_DIR
+        )
+    cached = _v2_report_cache["data"]
+    for f in cached.get("findings", []):
+        if f["id"] == finding_id:
+            f["status"] = status
+            if note is not None:
+                f["analyst_note"] = str(note)[:1500]
+    cached["posture"] = report_v2.compute_posture(cached.get("findings", []))
+
+    return jsonify({
+        "id": finding_id,
+        "status": status,
+        "posture": cached["posture"],
+        "findings": cached["findings"],
+    })
+
+
+@app.route("/api/v2/reports/flag-credential", methods=["POST"])
+def api_v2_reports_flag_credential():
+    """Manually flag an inspected packet/cleartext credential flow into the audit report logs."""
+    payload = request.get_json(silent=True) or {}
+    if not payload.get("src") and not payload.get("info"):
+        return jsonify({"error": "Packet details required"}), 400
+    record = report_v2.record_flagged_credential(LOGS_DIR, payload)
+    _v2_report_cache["data"] = report_v2.build_comprehensive_report(
+        WORKSPACE_DIR, LOGS_DIR, REPORTS_DIR
+    )
+    return jsonify({
+        "status": "flagged",
+        "record": {
+            "time": record["time"],
+            "frame_num": record["frame_num"],
+            "src": record["src"],
+            "dst": record["dst"],
+            "exposed_fields": [
+                {"name": f["name"], "location": f["location"], "masked": f["masked"]}
+                for f in record["exposed_fields"]
+            ],
+        },
+        "report": _v2_report_cache["data"],
+    })
 
 
 # ---------------------------------------------------------------------------
@@ -847,7 +1036,8 @@ if __name__ == "__main__":
 
     print(f"\n🌪️  Vortex Web Dashboard")
     print(f"   http://localhost:1337")
-    print(f"   http://localhost:1337/bettercap  ← Bettercap Operations Center\n")
+    print(f"   http://localhost:1337/bettercap  ← Bettercap Operations Center")
+    print(f"   http://localhost:1337/v2         ← Vortex UI v2 (Minimal Futuristic Console)\n")
     print(f"   Base dir  : {BASE_DIR}")
     print(f"   Workspace : {WORKSPACE_DIR}\n")
 

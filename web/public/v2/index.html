@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="graphite" data-density="comfortable">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Vortex Studio — Wireless & Network Security Assessment Workbench with Executive Reporting.">
+    <title>Vortex Studio — Security Assessment Workbench</title>
+    <!-- Zero-flash theme & density bootstrap -->
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('vortex_v2_theme') || 'graphite';
+                var d = localStorage.getItem('vortex_v2_density') || 'comfortable';
+                document.documentElement.setAttribute('data-theme', t);
+                document.documentElement.setAttribute('data-density', d);
+            } catch (_) {}
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/v2/css/v2.css">
+    <script src="/v2/vendor/socket.io.min.js"></script>
+</head>
+<body>
+
+<!-- Toast Notification Stack -->
+<div class="vx-toast-stack" id="toastStack" aria-live="polite"></div>
+
+<!-- Theme Picker Popover -->
+<div class="vx-theme-popover" id="themePopover" role="menu" aria-label="Appearance settings">
+    <div class="vx-popover-head">
+        <span>Appearance</span>
+        <button class="vx-text-btn" onclick="setDensity(document.documentElement.getAttribute('data-density') === 'compact' ? 'comfortable' : 'compact')" id="popoverDensityBtn">Compact rows</button>
+    </div>
+    <div class="vx-theme-grid">
+        <button type="button" class="vx-theme-card" data-theme-opt="light" onclick="setTheme('light')">
+            <span class="vx-theme-swatch" style="--sw-bg:#F5F6F8;--sw-card:#FFFFFF;--sw-acc:#1E5AF6;--sw-ink:#0D1117;"></span>
+            <span class="vx-theme-card__name">Porcelain</span>
+            <span class="vx-theme-card__kind">Light</span>
+        </button>
+        <button type="button" class="vx-theme-card" data-theme-opt="paper" onclick="setTheme('paper')">
+            <span class="vx-theme-swatch" style="--sw-bg:#F4F1EA;--sw-card:#FCFAF6;--sw-acc:#0F766E;--sw-ink:#1C1917;"></span>
+            <span class="vx-theme-card__name">Editorial Sand</span>
+            <span class="vx-theme-card__kind">Warm Light</span>
+        </button>
+        <button type="button" class="vx-theme-card" data-theme-opt="graphite" onclick="setTheme('graphite')">
+            <span class="vx-theme-swatch" style="--sw-bg:#111317;--sw-card:#16191F;--sw-acc:#4F8CFF;--sw-ink:#EEF0F4;"></span>
+            <span class="vx-theme-card__name">Obsidian</span>
+            <span class="vx-theme-card__kind">Studio Dark</span>
+        </button>
+        <button type="button" class="vx-theme-card" data-theme-opt="titanium" onclick="setTheme('titanium')">
+            <span class="vx-theme-swatch" style="--sw-bg:#0F161D;--sw-card:#151E27;--sw-acc:#2DD4BF;--sw-ink:#E7EEF5;"></span>
+            <span class="vx-theme-card__name">Flight Deck</span>
+            <span class="vx-theme-card__kind">Aero Dark</span>
+        </button>
+    </div>
+</div>
+
+<!-- Command Palette (Cmd/Ctrl + K) -->
+<div class="vx-modal-backdrop" id="cmdPaletteBackdrop" aria-hidden="true">
+    <div class="vx-cmd-palette" role="dialog" aria-label="Command Palette">
+        <div class="vx-cmd-input-wrap">
+            <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="cmdPaletteInput" class="vx-cmd-input" placeholder="Search workspaces, actions, themes, or reports..." autocomplete="off">
+            <kbd class="vx-kbd">ESC</kbd>
+        </div>
+        <div class="vx-cmd-list" id="cmdPaletteList"></div>
+    </div>
+</div>
+
+<!-- Protocol Brief Modal -->
+<div class="vx-modal-backdrop" id="briefBackdrop" aria-hidden="true">
+    <div class="vx-modal vx-modal--sm" role="dialog" aria-label="Protocol Brief">
+        <div class="vx-modal__header">
+            <div>
+                <span class="vx-eyebrow" id="briefEyebrow">Protocol Brief</span>
+                <h3 class="vx-modal__title" id="briefTitle">Technical Overview</h3>
+            </div>
+            <button class="vx-icon-btn" onclick="closeBriefModal()" aria-label="Close brief">
+                <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="vx-modal__body">
+            <p class="vx-brief-copy" id="briefCopy"></p>
+            <div class="vx-brief-points" id="briefPoints"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Report File Preview Modal -->
+<div class="vx-modal-backdrop" id="reportBackdrop" aria-hidden="true">
+    <div class="vx-modal vx-modal--lg" role="dialog" aria-label="Audit Report Viewer">
+        <div class="vx-modal__header">
+            <div>
+                <span class="vx-eyebrow" id="reportModalFormat">Audit Report</span>
+                <h3 class="vx-modal__title" id="reportModalName">Report</h3>
+            </div>
+            <div class="vx-btn-group">
+                <a id="reportModalOpenTab" href="#" target="_blank" class="vx-btn vx-btn--ghost vx-btn--sm">Open in Tab</a>
+                <button class="vx-icon-btn" onclick="closeReportModal()" aria-label="Close report">
+                    <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+        <div class="vx-modal__body vx-report-modal-body" id="reportModalBody"></div>
+    </div>
+</div>
+
+<!-- Slide-Over Finding Detail Drawer -->
+<div class="vx-drawer-backdrop" id="findingDrawerBackdrop" onclick="if(event.target===this)closeFindingDrawer()">
+    <aside class="vx-side-drawer" id="findingDrawer" role="dialog" aria-label="Finding details">
+        <div class="vx-drawer-head">
+            <div style="min-width:0;">
+                <div class="vx-btn-group" style="margin-bottom:6px;">
+                    <span class="vx-mono" id="fdId" style="font-size:0.74rem;color:var(--text-3);">VTX-001</span>
+                    <span id="fdSevBadge"></span>
+                    <span class="vx-pill" id="fdCvss">CVSS 9.1</span>
+                </div>
+                <h3 class="vx-drawer-title" id="fdTitle">Finding Title</h3>
+            </div>
+            <button class="vx-icon-btn" onclick="closeFindingDrawer()" aria-label="Close finding details">
+                <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="vx-drawer-body" id="findingDrawerBody"></div>
+    </aside>
+</div>
+
+<!-- Main App Shell -->
+<div class="vx-shell" id="appShell">
+
+    <!-- ═══ SIDEBAR RAIL ═══ -->
+    <aside class="vx-sidebar" id="sidebar">
+        <div class="vx-brand">
+            <div class="vx-brand__mark" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none">
+                    <rect x="2.5" y="2.5" width="27" height="27" rx="8" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.5"/>
+                    <path d="M9.5 11.5L16 22.5L22.5 11.5" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="16" cy="9.5" r="2" fill="var(--accent)"/>
+                </svg>
+            </div>
+            <div class="vx-brand__text">
+                <span class="vx-brand__name">Vortex</span>
+                <span class="vx-brand__tag">Studio</span>
+            </div>
+        </div>
+
+        <nav class="vx-nav" aria-label="Workspaces">
+            <div class="vx-nav__group-label">Operations</div>
+            <button class="vx-nav__item active" data-view="pipeline" onclick="switchView('pipeline')">
+                <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M4 6h16M4 12h10M4 18h16"/><circle cx="19" cy="12" r="2"/></svg>
+                <span class="vx-nav__label">Overview &amp; Pipeline</span>
+                <span class="vx-nav__key">1</span>
+            </button>
+            <button class="vx-nav__item" data-view="rf" onclick="switchView('rf')">
+                <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1.2" fill="currentColor"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/></svg>
+                <span class="vx-nav__label">RF &amp; Cracking</span>
+                <span class="vx-nav__badge" id="navRfBadge" style="display:none;">0</span>
+                <span class="vx-nav__key">2</span>
+            </button>
+            <button class="vx-nav__item" data-view="mitm" onclick="switchView('mitm')">
+                <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+                <span class="vx-nav__label">MITM &amp; Sniffer</span>
+                <span class="vx-nav__badge vx-nav__badge--live" id="navMitmBadge" style="display:none;">LIVE</span>
+                <span class="vx-nav__key">3</span>
+            </button>
+
+            <div class="vx-nav__group-label" style="margin-top:16px;">Analysis</div>
+            <button class="vx-nav__item" data-view="reports" onclick="switchView('reports')">
+                <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 17v-3M12 17v-5M16 17v-2"/></svg>
+                <span class="vx-nav__label">Report Studio</span>
+                <span class="vx-nav__badge" id="navReportsBadge" style="display:none;">0</span>
+                <span class="vx-nav__key">4</span>
+            </button>
+            <button class="vx-nav__item" data-view="plugins" onclick="switchView('plugins')">
+                <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>
+                <span class="vx-nav__label">Extensions</span>
+                <span class="vx-nav__key">5</span>
+            </button>
+            <button class="vx-nav__item" data-view="system" onclick="switchView('system')">
+                <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>
+                <span class="vx-nav__label">Diagnostics</span>
+                <span class="vx-nav__key">6</span>
+            </button>
+        </nav>
+
+        <div class="vx-sidebar__footer">
+            <div class="vx-pulse-card" id="sidebarPulseCard">
+                <div class="vx-pulse-card__top">
+                    <span class="vx-pulse-dot" id="sidebarPulseDot"></span>
+                    <span class="vx-pulse-card__status" id="sidebarActivityText">Standby</span>
+                </div>
+                <div class="vx-pulse-card__meta" id="sidebarActivityMeta">Ready for assessment</div>
+            </div>
+            <div class="vx-sidebar__links">
+                <a href="/" class="vx-subtle-link" title="Open original UI v1">Classic v1</a>
+                <span class="vx-dot-sep">·</span>
+                <a href="/bettercap" class="vx-subtle-link" title="Open original Bettercap v1">Bettercap v1</a>
+            </div>
+        </div>
+    </aside>
+
+    <!-- ═══ MAIN WORKSPACE ═══ -->
+    <div class="vx-main">
+
+        <!-- Sticky Topbar with Scroll Progress Line -->
+        <header class="vx-topbar" id="topbar">
+            <div class="vx-topbar__left">
+                <button class="vx-icon-btn vx-mobile-nav-btn" onclick="toggleMobileSidebar()" aria-label="Toggle navigation">
+                    <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                </button>
+                <div class="vx-topbar__titles">
+                    <h1 class="vx-topbar__title" id="topbarTitle">Overview &amp; Pipeline</h1>
+                </div>
+            </div>
+
+            <div class="vx-topbar__controls">
+                <!-- Unified Active Adapter Pill -->
+                <div class="vx-adapter-pill" title="Active network interface shared across workspaces">
+                    <svg class="vx-ico vx-ico--accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1.2" fill="currentColor"/></svg>
+                    <select id="globalIfaceSelect" class="vx-adapter-select" onchange="onGlobalInterfaceChange()">
+                        <option value="">Detecting...</option>
+                    </select>
+                    <span class="vx-gw-chip" id="globalGwChip">GW: —</span>
+                    <button class="vx-icon-btn vx-icon-btn--xs" id="btnRefreshAdapters" onclick="refreshAllHardware()" title="Refresh adapters &amp; gateway">
+                        <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                    </button>
+                </div>
+
+                <!-- Live Status / Privilege Pill -->
+                <button class="vx-status-chip offline" id="connChip" onclick="switchView('system')" title="Connection &amp; privilege level">
+                    <span class="vx-status-chip__dot"></span>
+                    <span id="connChipText">Connecting...</span>
+                </button>
+
+                <!-- Theme Quick Toggle & Popover -->
+                <div class="vx-theme-wrap">
+                    <button class="vx-icon-btn" id="btnThemeQuick" onclick="toggleQuickLightDark()" title="Toggle Light / Dark theme">
+                        <svg class="vx-ico" id="themeQuickIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                    </button>
+                    <button class="vx-icon-btn" id="btnThemeMenu" onclick="toggleThemePopover(event)" title="Choose theme palette">
+                        <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="13.5" cy="6.5" r=".9" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".9" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".9" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".9" fill="currentColor"/><path d="M12 2a10 10 0 0 0 0 20c.93 0 1.65-.75 1.65-1.68 0-.44-.18-.84-.44-1.13a1.64 1.64 0 0 1-.44-1.12c0-.93.75-1.67 1.67-1.67H16.4A5.6 5.6 0 0 0 22 10.8C22 5.94 17.52 2 12 2Z"/></svg>
+                    </button>
+                </div>
+
+                <!-- Command Palette -->
+                <button class="vx-btn vx-btn--ghost vx-btn--sm vx-hide-sm" onclick="openCmdPalette()" title="Command Palette (Ctrl/Cmd + K)">
+                    <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <kbd class="vx-kbd">⌘K</kbd>
+                </button>
+
+                <!-- Focus Mode -->
+                <button class="vx-icon-btn" id="btnFocusMode" onclick="toggleFocusMode()" title="Focus Mode (collapse sidebar)">
+                    <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+                </button>
+
+                <!-- Telemetry Drawer -->
+                <button class="vx-btn vx-btn--ghost vx-btn--sm" id="btnConsoleToggle" onclick="toggleConsoleDrawer()" title="Toggle Telemetry Logs (`)">
+                    <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                    <span>Logs</span>
+                    <span class="vx-unread-dot" id="consoleUnreadBadge" style="display:none;">0</span>
+                </button>
+
+                <!-- Safety Halt -->
+                <button class="vx-btn vx-btn--danger vx-btn--sm" id="btnEmergencyHalt" onclick="haltAllOperations()" title="Stop active operations &amp; restore adapters">
+                    <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                    <span>Halt</span>
+                </button>
+            </div>
+            <div class="vx-scroll-progress" id="scrollProgress"></div>
+        </header>
+
+        <!-- Scrollable Workspace Viewport -->
+        <main class="vx-viewport" id="mainViewport">
+
+            <!-- ────────────────────────────────────────────────────────── -->
+            <!-- VIEW 1: OVERVIEW & GUIDED PIPELINE                         -->
+            <!-- ────────────────────────────────────────────────────────── -->
+            <section class="vx-view active" id="view-pipeline">
+                <div class="vx-view-head">
+                    <div>
+                        <h2 class="vx-view-head__title">Security Assessment Overview</h2>
+                        <p class="vx-view-head__sub">Posture snapshot and guided 4-stage wireless auditing workflow.</p>
+                    </div>
+                    <div class="vx-btn-group">
+                        <button class="vx-btn vx-btn--ghost vx-btn--sm" onclick="switchView('reports')">Open Report Studio →</button>
+                        <button class="vx-btn vx-btn--primary vx-btn--sm" onclick="quickGenerateReport()">Generate Executive Report</button>
+                    </div>
+                </div>
+
+                <!-- KPI Strip -->
+                <div class="vx-kpi-grid vx-reveal">
+                    <div class="vx-kpi">
+                        <div class="vx-kpi__top">
+                            <span class="vx-kpi__label">Posture Score</span>
+                            <span class="vx-kpi__delta" id="kpiPostureGrade">—</span>
+                        </div>
+                        <span class="vx-kpi__val" id="kpiPostureScore">—</span>
+                        <span class="vx-kpi__meta" id="kpiPostureMeta">Calculated from workspace evidence</span>
+                    </div>
+                    <div class="vx-kpi">
+                        <span class="vx-kpi__label">Active Adapter</span>
+                        <span class="vx-kpi__val" id="kpiAdapter">—</span>
+                        <span class="vx-kpi__meta" id="kpiAdapterMeta">Select interface above</span>
+                    </div>
+                    <div class="vx-kpi">
+                        <span class="vx-kpi__label">Capture Vault</span>
+                        <span class="vx-kpi__val" id="kpiCaptures">0</span>
+                        <span class="vx-kpi__meta" id="kpiCapturesMeta">Workspace .cap / .pcap files</span>
+                    </div>
+                    <div class="vx-kpi">
+                        <span class="vx-kpi__label">Audit Findings</span>
+                        <span class="vx-kpi__val" id="kpiIntel">0</span>
+                        <span class="vx-kpi__meta" id="kpiIntelMeta">Loading report summary...</span>
+                    </div>
+                </div>
+
+                <!-- 4-Step Pipeline Stepper -->
+                <div class="vx-stepper vx-reveal" role="tablist" aria-label="Audit Stages">
+                    <button class="vx-step active" id="stepBtn1" onclick="focusPipelineStage(1)">
+                        <span class="vx-step__num">01</span>
+                        <div class="vx-step__info">
+                            <span class="vx-step__title">Environment</span>
+                            <span class="vx-step__desc">Tools &amp; adapters</span>
+                        </div>
+                    </button>
+                    <button class="vx-step" id="stepBtn2" onclick="focusPipelineStage(2)">
+                        <span class="vx-step__num">02</span>
+                        <div class="vx-step__info">
+                            <span class="vx-step__title">RF Acquisition</span>
+                            <span class="vx-step__desc">Scan &amp; Wifite</span>
+                        </div>
+                    </button>
+                    <button class="vx-step" id="stepBtn3" onclick="focusPipelineStage(3)">
+                        <span class="vx-step__num">03</span>
+                        <div class="vx-step__info">
+                            <span class="vx-step__title">Interconnect</span>
+                            <span class="vx-step__desc">Managed &amp; DHCP</span>
+                        </div>
+                    </button>
+                    <button class="vx-step" id="stepBtn4" onclick="focusPipelineStage(4)">
+                        <span class="vx-step__num">04</span>
+                        <div class="vx-step__info">
+                            <span class="vx-step__title">Interception</span>
+                            <span class="vx-step__desc">Bettercap MITM</span>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- Stage 1 -->
+                <div class="vx-stage-pane active" id="stagePane1">
+                    <div class="vx-stage-head">
+                        <div>
+                            <h3 class="vx-stage-head__title">Stage 01 · Environment &amp; Adapter Verification</h3>
+                            <p class="vx-stage-head__sub">Verify required security binaries and lock your target network interface.</p>
+                        </div>
+                        <div class="vx-btn-group">
+                            <button class="vx-btn vx-btn--ghost vx-btn--sm" onclick="openBrief(1)">Protocol Brief</button>
+                            <button class="vx-btn vx-btn--ghost vx-btn--sm" onclick="directToStage4()">Direct Traffic Audit →</button>
+                            <button class="vx-btn vx-btn--primary vx-btn--sm" id="btnP1Audit" onclick="runPipelineEnvCheck()">Run Audit</button>
+                        </div>
+                    </div>
+
+                    <div class="vx-grid-2">
+                        <div class="vx-card vx-reveal">
+                            <div class="vx-card__header">
+                                <span class="vx-card__title">Core Toolchain</span>
+                                <span class="vx-pill" id="p1DepsSummary">Pending</span>
+                            </div>
+                            <div class="vx-card__body" id="p1DepsList">
+                                <div class="vx-empty">Click <strong>Run Audit</strong> to verify installed binaries.</div>
+                            </div>
+                        </div>
+                        <div class="vx-card vx-reveal">
+                            <div class="vx-card__header">
+                                <span class="vx-card__title">Hardware Adapters</span>
+                                <span class="vx-pill" id="p1IfaceCount">0 adapters</span>
+                            </div>
+                            <div class="vx-card__body" id="p1IfaceList">
+                                <div class="vx-empty">Enumerating network interfaces...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stage 2 -->
+                <div class="vx-stage-pane" id="stagePane2">
+                    <div class="vx-stage-head">
+                        <div>
+                            <h3 class="vx-stage-head__title">Stage 02 · RF Target Acquisition</h3>
+                            <p class="vx-stage-head__sub">Scan 802.11 networks or launch automated Wifite handshake capture.</p>
+                        </div>
+                        <div class="vx-btn-group">
+                            <button class="vx-btn vx-btn--ghost vx-btn--sm" onclick="openBrief(2)">Protocol Brief</button>
+                            <button class="vx-btn vx-btn--ghost vx-btn--sm" onclick="scanPipelineNetworks()">Scan Wi-Fi</button>
+                            <button class="vx-btn vx-btn--primary vx-btn--sm" id="btnP2Wifite" onclick="runPipelineWifite()">Deploy Wifite</button>
+                            <button class="vx-btn vx-btn--danger vx-btn--sm" onclick="stopPipelineProcess()">Stop</button>
+                        </div>
+                    </div>
+
+                    <div class="vx-grid-60-40">
+                        <div class="vx-card">
+                            <div class="vx-card__header">
+                                <span class="vx-card__title">Detected Wireless Targets</span>
+                                <span class="vx-pill" id="p2NetCount">0 networks</span>
+                            </div>
+                            <div class="vx-card__body vx-card__body--flush" id="p2Networks">
+                                <div class="vx-empty">Click <strong>Scan Wi-Fi</strong> to enumerate nearby SSIDs and BSSIDs.</div>
+                            </div>
+                        </div>
+                        <div class="vx-card">
+                            <div class="vx-card__header">
+                                <span class="vx-card__title">Wifite Live Stream</span>
+                                <button class="vx-btn vx-btn--ghost vx-btn--xs" onclick="toggleConsoleDrawer(true)">Expand</button>
+                            </div>
+                            <div class="vx-card__body">
+                                <div class="vx-mini-term" id="p2Terminal">
+                                    <div class="vx-mini-term__placeholder">Wifite telemetry appears here when deployed.</div>
+                                </div>
+                                <div class="vx-inline-input-row" style="margin-top:10px;">
+                                    <input id="p2TermInput" class="vx-input" placeholder="Send target index or input..." onkeydown="if(event.key==='Enter')sendPipelineInput('p2TermInput')">
+                                    <button class="vx-btn vx-btn--ghost vx-btn--sm" onclick="sendPipelineInput('p2TermInput')">Send</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stage 3 -->
+                <div class="vx-stage-pane" id="stagePane3">
+                    <div class="vx-stage-head">
+                        <div>
+                            <h3 class="vx-stage-head__title">Stage 03 · Subnet Interconnect</h3>
+                            <p class="vx-stage-head__sub">Restore managed mode, authenticate with recovered PSK, and obtain DHCP IPv4.</p>
+                        </div>
+                        <button class="vx-btn vx-btn--ghost vx-btn--sm" onclick="openBrief(3)">Protocol Brief</button>
+                    </div>
+                    <div class="vx-grid-2">
+                        <div class="vx-card">
+                            <div class="vx-card__header">
+                                <span class="vx-card__title">Network Credentials</span>
+                                <span class="vx-pill vx-pill--ok" id="p3AutoBadge" style="display:none;">Auto-Filled</span>
+                            </div>
+                            <div class="vx-card__body">
+                                <div class="vx-field">
+                                    <label class="vx-label" for="p3InputSsid">Target SSID</label>
+                                    <input id="p3InputSsid" class="vx-input" placeholder="Network SSID">
+                                </div>
+                                <div class="vx-field">
+                                    <label class="vx-label" for="p3InputPass">WPA / WPA2 Passphrase</label>
+                                    <input id="p3InputPass" class="vx-input" placeholder="Recovered PSK">
+                                </div>
+                                <button class="vx-btn vx-btn--primary" onclick="connectPipelineNetwork()">Connect to Subnet</button>
+                            </div>
+                        </div>
+                        <div class="vx-card">
+                            <div class="vx-card__header"><span class="vx-card__title">Link &amp; DHCP State</span></div>
+                            <div class="vx-card__body">
+                                <div class="vx-kv-list">
+                                    <div class="vx-kv"><span class="vx-kv__k">Link State</span><span class="vx-kv__v" id="p3ConnState">Inactive</span></div>
+                                    <div class="vx-kv"><span class="vx-kv__k">Interface</span><span class="vx-kv__v" id="p3ConnIface">—</span></div>
+                                    <div class="vx-kv"><span class="vx-kv__k">SSID</span><span class="vx-kv__v" id="p3ConnSsid">—</span></div>
+                                    <div class="vx-kv"><span class="vx-kv__k">Assigned IPv4</span><span class="vx-kv__v" id="p3ConnIp">—</span></div>
+                                </div>
+                                <div class="vx-mini-term" id="p3Terminal" style="margin-top:12px;height:130px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stage 4 -->
+                <div class="vx-stage-pane" id="stagePane4">
+                    <div class="vx-stage-head">
+                        <div>
+                            <h3 class="vx-stage-head__title">Stage 04 · Layer-3 Interception Core</h3>
+                            <p class="vx-stage-head__sub">Deploy Bettercap in silent passive capture or active full-duplex MITM mode.</p>
+                        </div>
+                        <div class="vx-btn-group">
+                            <button class="vx-btn vx-btn--ghost vx-btn--sm" onclick="openBrief(4)">Protocol Brief</button>
+                            <button class="vx-btn vx-btn--ghost vx-btn--sm" onclick="switchView('mitm')">Open Live Packet Stream →</button>
+                        </div>
+                    </div>
+                    <div class="vx-grid-2">
+                        <div class="vx-card">
+                            <div class="vx-card__header"><span class="vx-card__title">Interception Profile</span></div>
+                            <div class="vx-card__body">
+                                <div class="vx-strategy-grid">
+                                    <button type="button" class="vx-strategy" id="p4Strat1" onclick="selectPipelineStrategy(1)">
+                                        <span class="vx-strategy__tag">Profile 01</span>
+                                        <span class="vx-strategy__name">Passive Sniffer</span>
+                                        <span class="vx-strategy__desc">Broadcast capture &amp; discovery without active injection.</span>
+                                    </button>
+                                    <button type="button" class="vx-strategy" id="p4Strat2" onclick="selectPipelineStrategy(2)">
+                                        <span class="vx-strategy__tag">Profile 02</span>
+                                        <span class="vx-strategy__name">Active Full MITM</span>
+                                        <span class="vx-strategy__desc">Full-duplex ARP spoofing, SSL strip proxy &amp; credential capture.</span>
+                                    </button>
+                                </div>
+                                <div class="vx-btn-group" style="margin-top:14px;">
+                                    <button class="vx-btn vx-btn--primary" id="btnP4Bettercap" onclick="runPipelineBettercap()" disabled>Launch Bettercap Core</button>
+                                    <button class="vx-btn vx-btn--danger vx-btn--sm" onclick="stopPipelineProcess()">Halt</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="vx-card">
+                            <div class="vx-card__header">
+                                <span class="vx-card__title">Core Stream</span>
+                                <button class="vx-btn vx-btn--ghost vx-btn--xs" onclick="clearMiniTerm('p4Terminal')">Clear</button>
+                            </div>
+                            <div class="vx-card__body">
+                                <div class="vx-mini-term" id="p4Terminal">
+                                    <div class="vx-mini-term__placeholder">Launch Bettercap to inspect real-time logs.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ────────────────────────────────────────────────────────── -->
+            <!-- VIEW 2: RF & CRACKING (MODULE A)                           -->
+            <!-- ────────────────────────────────────────────────────────── -->
+            <section class="vx-view" id="view-rf">
+                <div class="vx-view-head">
+                    <div>
+                        <h2 class="vx-view-head__title">RF Reconnaissance &amp; Key Recovery</h2>
+                        <p class="vx-view-head__sub">Discover access points, capture WPA handshakes, and evaluate passphrase strength.</p>
+                    </div>
+                    <div class="vx-btn-group">
+                        <span class="vx-pill" id="rfCapturePill">Capture: Idle</span>
+                        <span class="vx-pill" id="rfCrackPill">Cracker: Idle</span>
+                        <button class="vx-btn vx-btn--ghost vx-btn--sm" onclick="openBrief('rf')">Protocol Brief</button>
+                    </div>
+                </div>
+
+                <div class="vx-grid-60-40">
+                    <div class="vx-stack">
+                        <div class="vx-card vx-reveal">
+                            <div class="vx-card__header">
+                                <span class="vx-card__title">Wireless Spectrum</span>
+                                <div class="vx-btn-group">
+                                    <input id="rfApSearch" class="vx-input vx-input--sm" placeholder="Filter SSID or BSSID..." oninput="filterRfAccessPoints()">
+                                    <button class="vx-btn vx-btn--primary vx-btn--sm" id="btnRfScan" onclick="rfScanAps()">Scan APs</button>
+                                </div>
+                            </div>
+                            <div class="vx-card__body vx-card__body--flush" id="rfApContainer">
+                                <div class="vx-empty">Select a wireless adapter and click <strong>Scan APs</strong>.</div>
+                            </div>
+                        </div>
+
+                        <div class="vx-card vx-reveal">
+                            <div class="vx-card__header">
+                                <span class="vx-card__title">Capture Vault</span>
+                                <button class="vx-btn vx-btn--ghost vx-btn--sm" onclick="refreshHandshakes()">Sync Vault</button>
+                            </div>
+                            <div class="vx-card__body" id="rfVaultContainer">
+                                <div class="vx-empty">Loading workspace captures...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="vx-stack">
+                        <div class="vx-card vx-reveal">
+                            <div class="vx-card__header"><span class="vx-card__title">Handshake Capture</span></div>
+                            <div class="vx-card__body">
+                                <div id="rfNoTarget" class="vx-empty vx-empty--compact">
+                                    Arm an access point from the table to capture its EAPOL handshake or PMKID.
+                                </div>
+                                <div id="rfArmedPanel" style="display:none;">
+                                    <div class="vx-armed-box">
+                                        <div class="vx-armed-box__top">
+                                            <span class="vx-eyebrow">Armed Target</span>
+                                            <span class="vx-sec-pill" id="rfTargetSec">WPA2</span>
+                                        </div>
+                                        <div class="vx-armed-box__ssid" id="rfTargetSsid">—</div>
+                                        <div class="vx-armed-box__meta">
+                                            <span>BSSID <code id="rfTargetBssid">—</code></span>
+                                            <span>CH <strong id="rfTargetCh">—</strong></span>
+                                        </div>
+                                    </div>
+                                    <label class="vx-switch-row">
+                                        <input type="checkbox" id="rfDeauthToggle" checked>
+                                        <span class="vx-switch"></span>
+                                        <span class="vx-switch-text">Send 802.11 deauth frames to accelerate handshake</span>
+                                    </label>
+                                    <div class="vx-btn-group" style="margin-top:14px;">
+                                        <button class="vx-btn vx-btn--primary" id="btnRfStartCapture" onclick="rfStartCapture()">Start Capture</button>
+                                        <button class="vx-btn vx-btn--danger vx-btn--sm" onclick="rfStopCapture()">Stop</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="vx-card vx-reveal">
+                            <div class="vx-card__header"><span class="vx-card__title">Key Recovery Engine</span></div>
+                            <div class="vx-card__body">
+                                <div class="vx-field">
+                                    <label class="vx-label" for="rfCrackFile">Capture File</label>
+                                    <select id="rfCrackFile" class="vx-select"><option value="">Select capture file...</option></select>
+                                </div>
+                                <div class="vx-field">
+                                    <label class="vx-label" for="rfCrackBssid">Target BSSID (optional)</label>
+                                    <input id="rfCrackBssid" class="vx-input" placeholder="AA:BB:CC:DD:EE:FF">
+                                </div>
+                                <div class="vx-field">
+                                    <label class="vx-label" for="rfCrackWordlist">Wordlist</label>
+                                    <input id="rfCrackWordlist" class="vx-input" value="/usr/share/wordlists/rockyou.txt">
+                                    <div class="vx-chip-row">
+                                        <button type="button" class="vx-chip" onclick="setRfWordlist('/usr/share/wordlists/rockyou.txt')">rockyou.txt</button>
+                                        <button type="button" class="vx-chip" onclick="setRfWordlist('/usr/share/wordlists/fasttrack.txt')">fasttrack.txt</button>
+                                        <button type="button" class="vx-chip" onclick="setRfWordlist('/usr/share/wordlists/dirb/common.txt')">common.txt</button>
+                                    </div>
+                                </div>
+                                <div class="vx-field">
+                                    <span class="vx-label">Engine</span>
+                                    <div class="vx-segmented">
+                                        <button type="button" class="vx-seg-btn active" id="segAircrack" onclick="selectCrackEngine('aircrack')">Aircrack-ng (CPU)</button>
+                                        <button type="button" class="vx-seg-btn" id="segHashcat" onclick="selectCrackEngine('hashcat')">Hashcat 22000 (GPU)</button>
+                                    </div>
+                                </div>
+                                <div class="vx-btn-group">
+                                    <button class="vx-btn vx-btn--primary" id="btnRfStartCrack" onclick="rfStartCrack()">Start Crack</button>
+                                    <button class="vx-btn vx-btn--danger vx-btn--sm" onclick="rfStopCrack()">Abort</button>
+                                </div>
+                                <div id="rfCrackResult" style="display:none;margin-top:14px;"></div>
+                                <div class="vx-mini-term" id="rfCrackTerminal" style="margin-top:14px;height:148px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ────────────────────────────────────────────────────────── -->
+            <!-- VIEW 3: MITM & LIVE PACKET DISSECTOR (MODULE B)            -->
+            <!-- ────────────────────────────────────────────────────────── -->
+            <section class="vx-view" id="view-mitm">
+                <div class="vx-view-head">
+                    <div>
+                        <h2 class="vx-view-head__title">MITM &amp; Live Packet Dissector</h2>
+                        <p class="vx-view-head__sub">Full-duplex ARP interception, TShark live stream, and offline PCAP replay.</p>
+                    </div>
+                    <div class="vx-btn-group">
+                        <span class="vx-pill" id="mitmArpPill">ARP Spoof: Inactive</span>
+                        <span class="vx-pill" id="mitmSnifferPill">Stream: Idle</span>
+                        <button class="vx-btn vx-btn--ghost vx-btn--sm" onclick="openBrief('mitm')">Protocol Brief</button>
+                    </div>
+                </div>
+
+                <div class="vx-grid-2">
+                    <div class="vx-card vx-reveal">
+                        <div class="vx-card__header">
+                            <span class="vx-card__title">ARP Cache Poisoning</span>
+                            <button class="vx-btn vx-btn--ghost vx-btn--sm" id="btnDiscoverHosts" onclick="discoverSubnetHosts()">Discover Hosts</button>
+                        </div>
+                        <div class="vx-card__body">
+                            <div class="vx-toggle-pair">
+                                <label class="vx-switch-row">
+                                    <input type="checkbox" id="mitmFullDuplex" checked>
+                                    <span class="vx-switch"></span>
+                                    <span class="vx-switch-text">Full-Duplex</span>
+                                </label>
+                                <label class="vx-switch-row">
+                                    <input type="checkbox" id="mitmSslStrip">
+                                    <span class="vx-switch"></span>
+                                    <span class="vx-switch-text">SSL Strip Proxy</span>
+                                </label>
+                            </div>
+                            <div class="vx-field" style="margin-top:12px;">
+                                <label class="vx-label" for="mitmTargets">Target IPs <span class="vx-label-muted">(blank = whole subnet)</span></label>
+                                <div class="vx-inline-input-row">
+                                    <input id="mitmTargets" class="vx-input" placeholder="192.168.1.15, 192.168.1.42">
+                                    <button class="vx-btn vx-btn--ghost vx-btn--sm" onclick="document.getElementById('mitmTargets').value=''">Clear</button>
+                                </div>
+                            </div>
+                            <div class="vx-btn-group">
+                                <button class="vx-btn vx-btn--primary vx-btn--sm" id="btnMitmArpStart" onclick="startMitmArp()">Start ARP Spoof</button>
+                                <button class="vx-btn vx-btn--danger vx-btn--sm" onclick="stopMitmArp()">Stop Spoof</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="vx-card vx-reveal">
+                        <div class="vx-card__header">
+                            <span class="vx-card__title">Dissector Source</span>
+                            <div class="vx-segmented vx-segmented--sm">
+                                <button type="button" class="vx-seg-btn active" id="srcModeLive" onclick="setSnifferSourceMode('live')">Live</button>
+                                <button type="button" class="vx-seg-btn" id="srcModeReplay" onclick="setSnifferSourceMode('replay')">Replay</button>
+                            </div>
+                        </div>
+                        <div class="vx-card__body">
+                            <div id="snifferLiveControls">
+                                <div class="vx-field">
+                                    <label class="vx-label" for="mitmBpfFilter">Filter <span class="vx-label-muted">(display or BPF: <code>http</code>, <code>dns</code>, <code>port 80</code>)</span></label>
+                                    <input id="mitmBpfFilter" class="vx-input" placeholder="http or http.request.method == POST">
+                                    <div class="vx-chip-row">
+                                        <button type="button" class="vx-chip" onclick="applyLiveFilterPreset('http')">http</button>
+                                        <button type="button" class="vx-chip" onclick="applyLiveFilterPreset('http.request.method == POST')">HTTP POST</button>
+                                        <button type="button" class="vx-chip" onclick="applyLiveFilterPreset('dns')">dns</button>
+                                        <button type="button" class="vx-chip" onclick="applyLiveFilterPreset('arp')">arp</button>
+                                        <button type="button" class="vx-chip" onclick="applyLiveFilterPreset('port 80')">port 80</button>
+                                        <button type="button" class="vx-chip" onclick="applyLiveFilterPreset('')">All</button>
+                                    </div>
+                                </div>
+                                <div class="vx-btn-group">
+                                    <button class="vx-btn vx-btn--primary vx-btn--sm" id="btnSnifferStart" onclick="startPacketSniffer()">Start Live Stream</button>
+                                    <button class="vx-btn vx-btn--danger vx-btn--sm" onclick="stopPacketSniffer()">Stop Stream</button>
+                                </div>
+                            </div>
+                            <div id="snifferReplayControls" style="display:none;">
+                                <div class="vx-field">
+                                    <label class="vx-label" for="mitmReplayFile">Workspace Capture (.cap / .pcap)</label>
+                                    <select id="mitmReplayFile" class="vx-select"><option value="">Loading captures...</option></select>
+                                </div>
+                                <div class="vx-field">
+                                    <label class="vx-label" for="mitmReplayFilter">Display Filter <span class="vx-label-muted">(Wireshark syntax)</span></label>
+                                    <input id="mitmReplayFilter" class="vx-input" placeholder="http or dns or wlan.fc.type_subtype == 8">
+                                    <div class="vx-chip-row">
+                                        <button type="button" class="vx-chip" onclick="document.getElementById('mitmReplayFilter').value='http'">http</button>
+                                        <button type="button" class="vx-chip" onclick="document.getElementById('mitmReplayFilter').value='http.request.method == POST'">HTTP POST</button>
+                                        <button type="button" class="vx-chip" onclick="document.getElementById('mitmReplayFilter').value='eapol'">eapol</button>
+                                        <button type="button" class="vx-chip" onclick="document.getElementById('mitmReplayFilter').value=''">All</button>
+                                    </div>
+                                </div>
+                                <div class="vx-btn-group">
+                                    <button class="vx-btn vx-btn--primary vx-btn--sm" id="btnReplayStart" onclick="startCaptureReplay()">Replay Capture</button>
+                                    <button class="vx-btn vx-btn--ghost vx-btn--sm" onclick="refreshWorkspaceInventory()">Refresh</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Discovered Hosts -->
+                <div class="vx-card" id="mitmHostsCard" style="display:none;margin-bottom:16px;">
+                    <div class="vx-card__header">
+                        <span class="vx-card__title">Discovered Subnet Hosts</span>
+                        <div class="vx-btn-group">
+                            <button class="vx-btn vx-btn--ghost vx-btn--xs" onclick="targetAllDiscoveredHosts()">Target All</button>
+                            <button class="vx-icon-btn vx-icon-btn--xs" onclick="document.getElementById('mitmHostsCard').style.display='none'" aria-label="Hide hosts">
+                                <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="vx-card__body vx-card__body--flush" id="mitmHostsTable"></div>
+                </div>
+
+                <!-- Protocol Telemetry Strip -->
+                <div class="vx-card vx-analytics-card vx-reveal">
+                    <div class="vx-stats-strip">
+                        <div class="vx-stat"><span class="vx-stat__k">Packets</span><span class="vx-stat__v" id="stTotal">0</span></div>
+                        <div class="vx-stat vx-stat--dns"><span class="vx-stat__k">DNS</span><span class="vx-stat__v" id="stDNS">0</span></div>
+                        <div class="vx-stat vx-stat--http"><span class="vx-stat__k">HTTP</span><span class="vx-stat__v" id="stHTTP">0</span></div>
+                        <div class="vx-stat vx-stat--tls"><span class="vx-stat__k">TLS</span><span class="vx-stat__v" id="stTLS">0</span></div>
+                        <div class="vx-stat vx-stat--arp"><span class="vx-stat__k">ARP</span><span class="vx-stat__v" id="stARP">0</span></div>
+                        <div class="vx-stat vx-stat--tcp"><span class="vx-stat__k">TCP</span><span class="vx-stat__v" id="stTCP">0</span></div>
+                        <div class="vx-stat vx-stat--udp"><span class="vx-stat__k">UDP</span><span class="vx-stat__v" id="stUDP">0</span></div>
+                        <button type="button" class="vx-stat vx-stat--cred" onclick="scrollToCredentialsPanel()">
+                            <span class="vx-stat__k">Credentials</span>
+                            <span class="vx-stat__v" id="stCreds">0</span>
+                        </button>
+                    </div>
+                    <div class="vx-proto-bar" id="protoDistBar" title="Protocol distribution"></div>
+                </div>
+
+                <!-- Stream + Slide-in Inspector -->
+                <div class="vx-stream-split" id="streamSplit">
+                    <div class="vx-card vx-stream-card">
+                        <div class="vx-card__header vx-stream-toolbar">
+                            <div class="vx-proto-pills">
+                                <button class="vx-filter-pill active" data-proto="ALL" onclick="setPacketProtoFilter('ALL', this)">All</button>
+                                <button class="vx-filter-pill" data-proto="DNS" onclick="setPacketProtoFilter('DNS', this)">DNS</button>
+                                <button class="vx-filter-pill" data-proto="HTTP" onclick="setPacketProtoFilter('HTTP', this)">HTTP</button>
+                                <button class="vx-filter-pill" data-proto="TLS" onclick="setPacketProtoFilter('TLS', this)">TLS</button>
+                                <button class="vx-filter-pill" data-proto="ARP" onclick="setPacketProtoFilter('ARP', this)">ARP</button>
+                                <button class="vx-filter-pill" data-proto="TCP" onclick="setPacketProtoFilter('TCP', this)">TCP</button>
+                                <button class="vx-filter-pill" data-proto="UDP" onclick="setPacketProtoFilter('UDP', this)">UDP</button>
+                                <button class="vx-filter-pill vx-filter-pill--danger" data-proto="CRED" onclick="setPacketProtoFilter('CRED', this)">Credentials</button>
+                            </div>
+                            <div class="vx-btn-group">
+                                <input id="pktSearchInput" class="vx-input vx-input--sm" placeholder="Filter IP, protocol, info..." oninput="onPacketSearchChange()">
+                                <button class="vx-btn vx-btn--ghost vx-btn--xs active" id="btnPacketScroll" onclick="togglePacketAutoScroll()">Auto-scroll</button>
+                                <button class="vx-btn vx-btn--ghost vx-btn--xs" onclick="exportStreamJson()">Export JSON</button>
+                                <button class="vx-btn vx-btn--ghost vx-btn--xs" onclick="clearPacketView()">Clear</button>
+                            </div>
+                        </div>
+
+                        <div class="vx-pkt-head">
+                            <span>#</span><span>Time</span><span>Source</span><span>Destination</span><span>Proto</span><span>Len</span><span>Decoded Frame Info</span>
+                        </div>
+                        <div class="vx-pkt-body" id="packetBody">
+                            <div class="vx-empty">Start a live stream or replay a workspace capture to inspect packets.</div>
+                        </div>
+                    </div>
+
+                    <aside class="vx-card vx-inspector" id="packetInspector" style="display:none;">
+                        <div class="vx-card__header">
+                            <div class="vx-inspector__title">
+                                <span class="vx-proto-tag" id="inspProtoTag">TCP</span>
+                                <span>Frame #<span id="inspPktNum">0</span></span>
+                            </div>
+                            <div class="vx-btn-group">
+                                <button class="vx-btn vx-btn--ghost vx-btn--xs" onclick="copyInspectedPacket()">Copy</button>
+                                <button class="vx-icon-btn vx-icon-btn--xs" onclick="closePacketInspector()" aria-label="Close inspector">
+                                    <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="vx-card__body">
+                            <div class="vx-insp-meta" id="inspTimestamp">0.000s</div>
+                            <div class="vx-flow-diagram">
+                                <div class="vx-flow-box">
+                                    <span class="vx-flow-box__lbl">Source</span>
+                                    <code class="vx-flow-box__val" id="inspSrcVal">—</code>
+                                    <div class="vx-btn-group">
+                                        <button class="vx-chip" onclick="filterByInspected('src')">Filter</button>
+                                        <button class="vx-chip" onclick="targetInspected('src')">+ Target</button>
+                                    </div>
+                                </div>
+                                <div class="vx-flow-link">
+                                    <span class="vx-flow-link__bytes" id="inspLenVal">0 B</span>
+                                    <div class="vx-flow-link__line"></div>
+                                </div>
+                                <div class="vx-flow-box">
+                                    <span class="vx-flow-box__lbl">Destination</span>
+                                    <code class="vx-flow-box__val" id="inspDstVal">—</code>
+                                    <div class="vx-btn-group">
+                                        <button class="vx-chip" onclick="filterByInspected('dst')">Filter</button>
+                                        <button class="vx-chip" onclick="targetInspected('dst')">+ Target</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="vx-field" style="margin-top:14px;">
+                                <span class="vx-label">Decoded Frame Summary</span>
+                                <div class="vx-payload-box" id="inspInfoVal">—</div>
+                            </div>
+
+                            <!-- Unencrypted HTTP / Credential Inspection Card -->
+                            <div id="inspHttpSection" style="display:none;margin-top:14px;">
+                                <div class="vx-row-between" style="margin-bottom:8px;">
+                                    <span class="vx-pill vx-pill--danger">Cleartext HTTP · Unencrypted</span>
+                                    <button type="button" class="vx-text-btn" id="btnInspReveal" onclick="toggleInspectorReveal()">Reveal Values</button>
+                                </div>
+                                <div class="vx-kv-list" id="inspHttpMeta" style="margin-bottom:10px;"></div>
+                                <div id="inspExposedFieldsWrap" style="display:none;margin-bottom:10px;">
+                                    <span class="vx-label" style="display:block;margin-bottom:5px;">Exposed Parameters / Headers</span>
+                                    <div id="inspExposedFieldsList"></div>
+                                </div>
+                                <div id="inspHttpBodyWrap" style="display:none;">
+                                    <span class="vx-label" style="display:block;margin-bottom:5px;">HTTP Body / Payload</span>
+                                    <div class="vx-payload-box" id="inspHttpBodyVal" style="max-height:150px;"></div>
+                                </div>
+                            </div>
+
+                            <div class="vx-btn-group" style="margin-top:14px;">
+                                <button type="button" class="vx-btn vx-btn--danger vx-btn--xs" id="btnFlagPacket" onclick="flagInspectedPacketInReport()">Flag in Audit Report</button>
+                            </div>
+                        </div>
+                    </aside>
+                </div>
+
+                <!-- Credentials Panel -->
+                <div class="vx-card" id="credentialsCard" style="display:none;">
+                    <div class="vx-card__header">
+                        <span class="vx-card__title vx-text-danger">Captured Credentials &amp; Unencrypted Auth Events</span>
+                        <div class="vx-btn-group">
+                            <span class="vx-pill" id="credSourceTag">Live Session</span>
+                            <button class="vx-btn vx-btn--ghost vx-btn--xs" onclick="switchView('reports')">View in Report Studio →</button>
+                            <button class="vx-btn vx-btn--ghost vx-btn--xs" onclick="clearLiveCredentials()">Clear</button>
+                        </div>
+                    </div>
+                    <div class="vx-card__body" id="credentialsList"></div>
+                </div>
+            </section>
+
+            <!-- ────────────────────────────────────────────────────────── -->
+            <!-- VIEW 4: REPORT STUDIO (EXTENSIVE EXECUTIVE REPORTING)      -->
+            <!-- ────────────────────────────────────────────────────────── -->
+            <section class="vx-view" id="view-reports">
+                <div class="vx-view-head">
+                    <div>
+                        <h2 class="vx-view-head__title">Executive Report Studio</h2>
+                        <p class="vx-view-head__sub">Evidence-backed posture scoring, 5×5 risk matrix, remediation tracking, and multi-format export.</p>
+                    </div>
+                    <div class="vx-btn-group">
+                        <button class="vx-btn vx-btn--ghost vx-btn--sm" onclick="toggleEngagementPanel()" id="btnToggleEngagement">Engagement Details</button>
+                        <button class="vx-btn vx-btn--ghost vx-btn--sm" onclick="loadComprehensiveReport(true)">Refresh Evidence</button>
+                        <button class="vx-btn vx-btn--primary vx-btn--sm" id="btnGenerateBundle" onclick="generateExecutiveBundle()">Export Full Package (PDF/HTML/JSON)</button>
+                    </div>
+                </div>
+
+                <!-- Sticky Scroll-Spy Anchor Bar -->
+                <nav class="vx-anchor-bar" id="reportAnchorBar" aria-label="Report sections">
+                    <button class="vx-anchor-pill active" data-anchor="rpt-summary" onclick="scrollToReportSection('rpt-summary')">Executive Summary</button>
+                    <button class="vx-anchor-pill" data-anchor="rpt-matrix" onclick="scrollToReportSection('rpt-matrix')">Risk Matrix &amp; Exposure</button>
+                    <button class="vx-anchor-pill" data-anchor="rpt-findings" onclick="scrollToReportSection('rpt-findings')">Remediation Matrix</button>
+                    <button class="vx-anchor-pill" data-anchor="rpt-evidence" onclick="scrollToReportSection('rpt-evidence')">Evidence Locker</button>
+                    <button class="vx-anchor-pill" data-anchor="rpt-exports" onclick="scrollToReportSection('rpt-exports')">Saved Packages</button>
+                    <span class="vx-anchor-freshness" id="rptFreshness">Live analysis</span>
+                </nav>
+
+                <!-- Collapsible Engagement Metadata Editor -->
+                <div class="vx-card vx-engagement-card" id="engagementCard" style="display:none;">
+                    <div class="vx-card__header">
+                        <span class="vx-card__title">Engagement Metadata &amp; Export Options</span>
+                        <span class="vx-pill" id="rptIdPill">—</span>
+                    </div>
+                    <div class="vx-card__body">
+                        <div class="vx-grid-3">
+                            <div class="vx-field">
+                                <label class="vx-label" for="metaTitle">Report Title</label>
+                                <input id="metaTitle" class="vx-input" placeholder="Wireless & Network Security Assessment">
+                            </div>
+                            <div class="vx-field">
+                                <label class="vx-label" for="metaClient">Client / Organization</label>
+                                <input id="metaClient" class="vx-input" placeholder="Internal Lab Environment">
+                            </div>
+                            <div class="vx-field">
+                                <label class="vx-label" for="metaAuditor">Lead Auditor</label>
+                                <input id="metaAuditor" class="vx-input" placeholder="Security Engineer">
+                            </div>
+                        </div>
+                        <div class="vx-grid-2" style="margin-bottom:0;">
+                            <div class="vx-field">
+                                <label class="vx-label" for="metaType">Assessment Type</label>
+                                <input id="metaType" class="vx-input" placeholder="Authorized Lab Audit">
+                            </div>
+                            <div class="vx-field">
+                                <label class="vx-label" for="metaScope">Scope Description</label>
+                                <input id="metaScope" class="vx-input" placeholder="IEEE 802.11 RF, Local Subnet, Transport Security">
+                            </div>
+                        </div>
+                        <div class="vx-field">
+                            <label class="vx-label" for="metaExecNote">Custom Executive Commentary (optional)</label>
+                            <textarea id="metaExecNote" class="vx-input vx-textarea" rows="2" placeholder="Highlight key remediation priorities or business context for stakeholders..."></textarea>
+                        </div>
+                        <div class="vx-row-between">
+                            <div class="vx-toggle-pair">
+                                <label class="vx-switch-row">
+                                    <input type="checkbox" id="metaMaskKeys" checked>
+                                    <span class="vx-switch"></span>
+                                    <span class="vx-switch-text">Mask recovered keys in exports</span>
+                                </label>
+                                <label class="vx-switch-row">
+                                    <input type="checkbox" id="metaIncludePdf" checked>
+                                    <span class="vx-switch"></span>
+                                    <span class="vx-switch-text">Render PDF via WeasyPrint</span>
+                                </label>
+                            </div>
+                            <button class="vx-btn vx-btn--primary vx-btn--sm" onclick="generateExecutiveBundle()">Save &amp; Generate Package</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 1: Executive Summary & Posture Hero -->
+                <div class="vx-rpt-section" id="rpt-summary">
+                    <div class="vx-rpt-hero vx-reveal">
+                        <div class="vx-rpt-hero__score">
+                            <div class="vx-score-ring-wrap" id="rptScoreRing"></div>
+                            <div class="vx-segmented vx-segmented--sm" style="margin-top:10px;">
+                                <button type="button" class="vx-seg-btn active" id="modeInitial" onclick="setPostureMode('initial')">Current</button>
+                                <button type="button" class="vx-seg-btn" id="modeResidual" onclick="setPostureMode('residual')">Residual</button>
+                            </div>
+                            <div class="vx-rpt-hero__caption" id="rptScoreLabel">Calculating...</div>
+                        </div>
+                        <div class="vx-rpt-hero__body">
+                            <div class="vx-sev-strip" id="rptSevStrip"></div>
+                            <div class="vx-narrative-card">
+                                <span class="vx-eyebrow">Executive Takeaways</span>
+                                <ul class="vx-narrative-list" id="rptNarrativeList">
+                                    <li>Loading workspace telemetry...</li>
+                                </ul>
+                            </div>
+                            <div class="vx-rpt-quick-exports" id="rptQuickExports"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Risk Heatmap + Domain Scorecard + Protocol Donut -->
+                <div class="vx-rpt-section" id="rpt-matrix">
+                    <div class="vx-grid-3-weighted">
+                        <div class="vx-card vx-reveal">
+                            <div class="vx-card__header">
+                                <span class="vx-card__title">5×5 Risk Heatmap</span>
+                                <button class="vx-text-btn" id="clearMatrixFilterBtn" style="display:none;" onclick="clearMatrixFilter()">Reset cell</button>
+                            </div>
+                            <div class="vx-card__body">
+                                <div class="vx-heatmap-wrap" id="rptRiskMatrix"></div>
+                                <div class="vx-heatmap-caption">Click any occupied cell to filter the remediation matrix below.</div>
+                            </div>
+                        </div>
+
+                        <div class="vx-card vx-reveal">
+                            <div class="vx-card__header"><span class="vx-card__title">Security Domain Health</span></div>
+                            <div class="vx-card__body" id="rptDomainBars"></div>
+                        </div>
+
+                        <div class="vx-card vx-reveal">
+                            <div class="vx-card__header"><span class="vx-card__title">Traffic Protocol Mix</span></div>
+                            <div class="vx-card__body" id="rptProtoDonut"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 3: Prioritized Remediation Matrix -->
+                <div class="vx-rpt-section" id="rpt-findings">
+                    <div class="vx-card vx-reveal">
+                        <div class="vx-card__header">
+                            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                                <span class="vx-card__title">Prioritized Remediation Matrix</span>
+                                <span class="vx-pill" id="rptFindingCount">0 findings</span>
+                                <span class="vx-pill vx-pill--accent" id="rptMatrixCellPill" style="display:none;"></span>
+                            </div>
+                            <div class="vx-btn-group">
+                                <input id="rptFindingSearch" class="vx-input vx-input--sm" placeholder="Search ID, title, asset..." oninput="renderFindingsTable()">
+                                <select id="rptSevFilter" class="vx-select vx-select--sm" onchange="renderFindingsTable()">
+                                    <option value="all">All Severities</option>
+                                    <option value="critical">Critical</option>
+                                    <option value="high">High</option>
+                                    <option value="medium">Medium</option>
+                                    <option value="low">Low</option>
+                                    <option value="info">Info</option>
+                                </select>
+                                <button class="vx-btn vx-btn--ghost vx-btn--xs" onclick="toggleTableDensity()" id="btnDensityToggle">Compact</button>
+                            </div>
+                        </div>
+                        <div class="vx-card__body vx-card__body--flush" id="rptFindingsWrap">
+                            <div class="vx-empty">Analyzing workspace artifacts...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 4: Evidence Locker (Captures, APs, Credentials) -->
+                <div class="vx-rpt-section" id="rpt-evidence">
+                    <div class="vx-grid-60-40">
+                        <div class="vx-card vx-reveal">
+                            <div class="vx-card__header">
+                                <span class="vx-card__title">Analyzed Capture Archives</span>
+                                <span class="vx-pill" id="rptCapturesMeta">—</span>
+                            </div>
+                            <div class="vx-card__body vx-card__body--flush" id="rptCapturesWrap"></div>
+                        </div>
+                        <div class="vx-stack">
+                            <div class="vx-card vx-reveal">
+                                <div class="vx-card__header">
+                                    <span class="vx-card__title">Beacon-Observed Access Points</span>
+                                    <span class="vx-pill" id="rptApsCount">0</span>
+                                </div>
+                                <div class="vx-card__body vx-card__body--flush" id="rptApsWrap"></div>
+                            </div>
+                            <div class="vx-card vx-reveal">
+                                <div class="vx-card__header">
+                                    <span class="vx-card__title">HTTP / Auth Evidence Log</span>
+                                    <span class="vx-pill vx-pill--danger" id="rptCredsCount">0</span>
+                                </div>
+                                <div class="vx-card__body" id="rptCredsWrap" style="max-height:240px;overflow-y:auto;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 5: Saved Audit Packages Archive -->
+                <div class="vx-rpt-section" id="rpt-exports">
+                    <div class="vx-card vx-reveal">
+                        <div class="vx-card__header">
+                            <span class="vx-card__title">Saved Audit Packages &amp; Exports</span>
+                            <span class="vx-pill" id="v2ReportCount">0 files</span>
+                        </div>
+                        <div class="vx-card__body vx-card__body--flush" id="v2ReportsTable">
+                            <div class="vx-empty">Click <strong>Export Full Package</strong> to generate HTML, PDF, JSON, Markdown, and CSV deliverables.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ────────────────────────────────────────────────────────── -->
+            <!-- VIEW 5: EXTENSIONS (PLUGINS)                               -->
+            <!-- ────────────────────────────────────────────────────────── -->
+            <section class="vx-view" id="view-plugins">
+                <div class="vx-view-head">
+                    <div>
+                        <h2 class="vx-view-head__title">Extension Plugins</h2>
+                        <p class="vx-view-head__sub">Run modular reconnaissance and audit plugins registered in <code>plugins/</code>.</p>
+                    </div>
+                    <div class="vx-btn-group">
+                        <button class="vx-btn vx-btn--ghost vx-btn--sm" onclick="refreshPluginsAndReports()">Refresh</button>
+                        <button class="vx-btn vx-btn--primary vx-btn--sm" onclick="switchView('reports')">Open Report Studio →</button>
+                    </div>
+                </div>
+                <div class="vx-plugin-grid vx-reveal" id="v2PluginGrid">
+                    <div class="vx-empty">Loading registered plugins...</div>
+                </div>
+            </section>
+
+            <!-- ────────────────────────────────────────────────────────── -->
+            <!-- VIEW 6: DIAGNOSTICS & PREFERENCES                          -->
+            <!-- ────────────────────────────────────────────────────────── -->
+            <section class="vx-view" id="view-system">
+                <div class="vx-view-head">
+                    <div>
+                        <h2 class="vx-view-head__title">System Diagnostics &amp; Preferences</h2>
+                        <p class="vx-view-head__sub">Execution privileges, CLI toolchain matrix, adapters, and studio appearance.</p>
+                    </div>
+                    <button class="vx-btn vx-btn--primary vx-btn--sm" id="btnSysReaudit" onclick="runFullDiagnostics()">Re-run Diagnostics</button>
+                </div>
+
+                <div class="vx-priv-banner vx-reveal" id="v2PrivBanner">
+                    <div>
+                        <div class="vx-priv-banner__title" id="v2PrivTitle">Checking execution privileges...</div>
+                        <div class="vx-priv-banner__sub" id="v2PrivSub">Evaluating root / passwordless sudo readiness.</div>
+                    </div>
+                    <code class="vx-code-pill" id="v2PrivCmd" style="display:none;">sudo ./vortex.sh web</code>
+                </div>
+
+                <!-- Appearance Preferences Card -->
+                <div class="vx-card vx-reveal" style="margin-bottom:16px;">
+                    <div class="vx-card__header">
+                        <span class="vx-card__title">Appearance &amp; Table Density</span>
+                        <span class="vx-pill" id="diagThemePill">Obsidian</span>
+                    </div>
+                    <div class="vx-card__body">
+                        <div class="vx-theme-grid vx-theme-grid--wide">
+                            <button type="button" class="vx-theme-card" data-theme-opt="light" onclick="setTheme('light')">
+                                <span class="vx-theme-swatch" style="--sw-bg:#F5F6F8;--sw-card:#FFFFFF;--sw-acc:#1E5AF6;--sw-ink:#0D1117;"></span>
+                                <span class="vx-theme-card__name">Porcelain Light</span>
+                                <span class="vx-theme-card__kind">Crisp daylight &amp; projector mode</span>
+                            </button>
+                            <button type="button" class="vx-theme-card" data-theme-opt="paper" onclick="setTheme('paper')">
+                                <span class="vx-theme-swatch" style="--sw-bg:#F4F1EA;--sw-card:#FCFAF6;--sw-acc:#0F766E;--sw-ink:#1C1917;"></span>
+                                <span class="vx-theme-card__name">Editorial Sand</span>
+                                <span class="vx-theme-card__kind">Warm paper for executive review</span>
+                            </button>
+                            <button type="button" class="vx-theme-card" data-theme-opt="graphite" onclick="setTheme('graphite')">
+                                <span class="vx-theme-swatch" style="--sw-bg:#111317;--sw-card:#16191F;--sw-acc:#4F8CFF;--sw-ink:#EEF0F4;"></span>
+                                <span class="vx-theme-card__name">Obsidian Studio</span>
+                                <span class="vx-theme-card__kind">Matte charcoal &amp; cobalt blue</span>
+                            </button>
+                            <button type="button" class="vx-theme-card" data-theme-opt="titanium" onclick="setTheme('titanium')">
+                                <span class="vx-theme-swatch" style="--sw-bg:#0F161D;--sw-card:#151E27;--sw-acc:#2DD4BF;--sw-ink:#E7EEF5;"></span>
+                                <span class="vx-theme-card__name">Flight Deck</span>
+                                <span class="vx-theme-card__kind">Nordic steel &amp; signal teal</span>
+                            </button>
+                        </div>
+                        <div class="vx-row-between" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+                            <span class="vx-label" style="margin:0;">Data Table Density</span>
+                            <div class="vx-segmented vx-segmented--sm">
+                                <button type="button" class="vx-seg-btn" id="densComfort" onclick="setDensity('comfortable')">Comfortable</button>
+                                <button type="button" class="vx-seg-btn" id="densCompact" onclick="setDensity('compact')">Compact</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="vx-card vx-reveal" style="margin-bottom:16px;">
+                    <div class="vx-card__header">
+                        <span class="vx-card__title">Security Toolchain Matrix</span>
+                        <span class="vx-pill" id="v2ToolsScore">—</span>
+                    </div>
+                    <div class="vx-card__body"><div class="vx-tools-grid" id="v2ToolsGrid"></div></div>
+                </div>
+
+                <div class="vx-card vx-reveal">
+                    <div class="vx-card__header"><span class="vx-card__title">Network Interfaces</span></div>
+                    <div class="vx-card__body vx-card__body--flush" id="v2IfacesTable"></div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Collapsible Bottom Telemetry Console Drawer -->
+        <section class="vx-console-drawer collapsed" id="consoleDrawer" aria-label="Telemetry Console">
+            <div class="vx-console-bar">
+                <div class="vx-console-tabs">
+                    <button class="vx-console-tab active" data-channel="all" onclick="setConsoleChannel('all', this)">All Telemetry</button>
+                    <button class="vx-console-tab" data-channel="pipeline" onclick="setConsoleChannel('pipeline', this)">Pipeline</button>
+                    <button class="vx-console-tab" data-channel="wifi" onclick="setConsoleChannel('wifi', this)">RF Ops</button>
+                    <button class="vx-console-tab" data-channel="arp" onclick="setConsoleChannel('arp', this)">MITM</button>
+                    <button class="vx-console-tab" data-channel="plugin" onclick="setConsoleChannel('plugin', this)">Plugins</button>
+                </div>
+                <div class="vx-btn-group">
+                    <button class="vx-btn vx-btn--ghost vx-btn--xs" onclick="clearGlobalConsole()">Clear</button>
+                    <button class="vx-btn vx-btn--ghost vx-btn--xs" onclick="resetPipelineState()">Reset State</button>
+                    <button class="vx-icon-btn vx-icon-btn--xs" onclick="toggleConsoleDrawer()" aria-label="Toggle console">
+                        <svg class="vx-ico" id="consoleChevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><polyline points="18 15 12 9 6 15"/></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="vx-console-body" id="v2ConsoleBody"></div>
+            <div class="vx-console-input-row">
+                <span class="vx-console-prompt">&gt;</span>
+                <input id="v2ConsoleInput" class="vx-console-input" placeholder="Send interactive stdin to running subprocess..." onkeydown="if(event.key==='Enter')sendGlobalConsoleInput()">
+                <button class="vx-btn vx-btn--ghost vx-btn--xs" onclick="sendGlobalConsoleInput()">Send</button>
+            </div>
+        </section>
+
+    </div>
+</div>
+
+<script src="/v2/js/v2.js"></script>
+</body>
+</html>

@@ -43,6 +43,7 @@ class TestBashAndPythonSyntax(unittest.TestCase):
             MODULES_DIR / "wireshark_stream.py",
             WEB_DIR / "server.py",
             WEB_DIR / "bettercap_api.py",
+            WEB_DIR / "report_v2.py",
             *sorted(PLUGINS_DIR.glob("*.py")),
         ]
         for path in py_files:
@@ -224,7 +225,20 @@ class TestWebServerAndSocketIO(unittest.TestCase):
             cls.sio_client.disconnect()
 
     def test_http_routes(self):
-        for route in ("/", "/bettercap", "/api/state", "/api/health", "/api/plugins", "/api/reports"):
+        for route in (
+            "/",
+            "/bettercap",
+            "/v2",
+            "/v2/bettercap",
+            "/v2/css/v2.css",
+            "/v2/js/v2.js",
+            "/v2/vendor/socket.io.min.js",
+            "/api/state",
+            "/api/health",
+            "/api/plugins",
+            "/api/reports",
+            "/api/v2/workspace",
+        ):
             resp = self.http_client.get(route)
             self.assertEqual(resp.status_code, 200, f"Route {route} returned {resp.status_code}")
             resp.close()
@@ -233,6 +247,12 @@ class TestWebServerAndSocketIO(unittest.TestCase):
         plugins_json = resp.get_json()
         resp.close()
         self.assertEqual(len(plugins_json["plugins"]), 4)
+
+        ws_resp = self.http_client.get("/api/v2/workspace")
+        ws_json = ws_resp.get_json()
+        ws_resp.close()
+        for key in ("captures", "credentials_log", "plugins", "reports"):
+            self.assertIn(key, ws_json)
 
     def test_socketio_env_check_and_plugins(self):
         self.sio_client.get_received()
@@ -284,6 +304,100 @@ class TestWebServerAndSocketIO(unittest.TestCase):
         received_err = self.sio_client.get_received()
         err_events = [e for e in received_err if e["name"] == "bc_error"]
         self.assertGreater(len(err_events), 0)
+
+    def test_v2_comprehensive_report_engine_and_routes(self):
+        import report_v2
+        for route in ("/api/v2/reports/bundle", "/api/v2/reports/latest"):
+            resp = self.http_client.get(route)
+            self.assertEqual(resp.status_code, 200, f"Route {route} returned {resp.status_code}")
+            resp.close()
+
+        bad = self.http_client.post("/api/v2/reports/finding-status", json={"id": "", "status": "nope"})
+        self.assertEqual(bad.status_code, 400)
+        bad.close()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_reports = Path(tmp) / "reports"
+            report = report_v2.build_comprehensive_report(
+                ROOT / "workspace",
+                ROOT / "workspace" / "logs",
+                tmp_reports,
+                metadata_override={"client": "Test Corp", "auditor": "QA Suite"},
+            )
+            self.assertIn("posture", report)
+            self.assertGreaterEqual(len(report["findings"]), 1)
+            self.assertGreaterEqual(report["summary"]["total_captures"], 1)
+
+            bundle = report_v2.export_report_bundle(report, tmp_reports, render_pdf=True)
+            fmts = {a["format"] for a in bundle["artifacts"]}
+            for required in ("HTML", "JSON", "MD", "CSV"):
+                self.assertIn(required, fmts)
+            if os.path.exists("/usr/bin/weasyprint"):
+                self.assertIn("PDF", fmts)
+
+    def test_http_filter_classification_and_credential_exposure_reporting(self):
+        import report_v2
+
+        # 1. Verify TShark display vs BPF filter routing so "http" works on live capture
+        self.assertEqual(bettercap_api._classify_tshark_filter("http"), "display")
+        self.assertEqual(bettercap_api._classify_tshark_filter("http or dns"), "display")
+        self.assertEqual(bettercap_api._classify_tshark_filter("http.request.method == POST"), "display")
+        self.assertEqual(bettercap_api._classify_tshark_filter("dns"), "display")
+        self.assertEqual(bettercap_api._classify_tshark_filter("port 80"), "bpf")
+        self.assertEqual(bettercap_api._classify_tshark_filter("tcp port 80 and host 10.0.0.5"), "bpf")
+
+        # 2. Verify HTTP form credential parsing & masking
+        body_hex = b"uid=alice&passw=LabSecret99".hex()
+        is_cred, fields, http_details, kw = bettercap_api._analyze_http_exposure(
+            "HTTP", "POST /doLogin HTTP/1.1", "lab.local", "POST", "/doLogin",
+            "application/x-www-form-urlencoded", "", "", body_hex,
+        )
+        self.assertTrue(is_cred)
+        names = {f["name"] for f in fields}
+        self.assertIn("uid", names)
+        self.assertIn("passw", names)
+        self.assertNotIn("LabSecret99", http_details["body_preview_masked"])
+        self.assertIn("LabSecret99", http_details["body_preview_raw"])
+
+        # Non-sensitive GET static file should not flag credential
+        is_cred_static, fields_static, _, _ = bettercap_api._analyze_http_exposure(
+            "HTTP", "GET /styles.css HTTP/1.1", "lab.local", "GET", "/styles.css", "", "", "", ""
+        )
+        self.assertFalse(is_cred_static)
+        self.assertEqual(fields_static, [])
+
+        # 3. Verify manual flag route validation
+        bad_flag = self.http_client.post("/api/v2/reports/flag-credential", json={})
+        self.assertEqual(bad_flag.status_code, 400)
+        bad_flag.close()
+
+        # 4. Verify structured exposure recording & report rendering (masked by default)
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            logs = ws / "logs"
+            reps = ws / "reports"
+            report_v2.record_flagged_credential(logs, {
+                "num": "42",
+                "proto": "HTTP",
+                "src": "10.0.0.12",
+                "dst": "10.0.0.50",
+                "info": "POST /doLogin HTTP/1.1",
+                "http": http_details,
+                "exposed_fields": fields,
+            })
+
+            masked_rpt = report_v2.build_comprehensive_report(ws, logs, reps, {"mask_keys": True})
+            html_masked = report_v2.render_executive_html(masked_rpt)
+            md_masked = report_v2.render_markdown(masked_rpt)
+            self.assertIn("Unencrypted Stream Credential Exposures", html_masked)
+            self.assertIn("Frame #42", html_masked)
+            self.assertIn("passw", html_masked)
+            self.assertNotIn("LabSecret99", html_masked)
+            self.assertNotIn("LabSecret99", md_masked)
+
+            unmasked_rpt = report_v2.build_comprehensive_report(ws, logs, reps, {"mask_keys": False})
+            html_unmasked = report_v2.render_executive_html(unmasked_rpt)
+            self.assertIn("LabSecret99", html_unmasked)
 
 
 if __name__ == "__main__":

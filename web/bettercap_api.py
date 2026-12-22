@@ -27,6 +27,7 @@ import threading
 import shutil
 from pathlib import Path
 from datetime import datetime
+from urllib.parse import parse_qsl, urlsplit
 
 from flask_socketio import SocketIO, emit
 
@@ -50,10 +51,163 @@ STRIP_ANSI = re.compile(r'\x1B\[[0-9;]*[mKHJG]')
 # Credential detection keywords
 # ---------------------------------------------------------------------------
 SENSITIVE_KEYWORDS = [
-    "password", "passwd", "pwd=", "pass=", "username=", "user=",
-    "authorization:", "bearer ", "token=", "api_key", "secret=", "login",
-    "credential"
+    "password", "passwd", "passw", "pwd=", "pass=", "username=", "user=",
+    "uid=", "email=", "authorization:", "authorization", "bearer ",
+    "token=", "api_key", "apikey", "secret=", "login", "signin",
+    "credential", "sessionid", "jsessionid", "phpsessid"
 ]
+
+SENSITIVE_PARAM_NAMES = {
+    "pass", "passwd", "password", "passw", "pwd", "secret", "token",
+    "access_token", "auth", "api_key", "apikey", "key", "user", "username",
+    "uid", "uname", "login", "email", "mail", "credential", "session",
+    "sessionid", "jsessionid", "phpsessid", "sid",
+}
+
+DISPLAY_FILTER_PROTOCOLS = {
+    "http", "https", "http2", "dns", "tls", "ssl", "dhcp", "bootp",
+    "ftp", "telnet", "smtp", "imap", "pop", "ssh", "eapol", "wlan",
+    "websocket", "kerberos", "ntlmssp", "smb", "smb2", "snmp", "sip",
+}
+
+
+def _classify_tshark_filter(expr: str) -> str:
+    """Return 'display' (-Y) or 'bpf' (-f) so keywords like 'http' work on live capture."""
+    raw = (expr or "").strip()
+    if not raw:
+        return "bpf"
+    low = raw.lower()
+    if low in DISPLAY_FILTER_PROTOCOLS:
+        return "display"
+    # Display-filter operators / dotted protocol fields (avoid matching IPv4 octets like 10.0.0.5)
+    if any(tok in low for tok in ("==", "!=", ">=", "<=", "&&", "||", " contains ", " matches ")) or re.search(r"[a-z_]\.[a-z_]", low):
+        return "display"
+    # Expressions combining display-filter protocol names (e.g. "http or dns")
+    tokens = re.findall(r"[a-z0-9_]+", low)
+    if any(t in DISPLAY_FILTER_PROTOCOLS for t in tokens):
+        return "display"
+    return "bpf"
+
+
+def _mask_value(val: str) -> str:
+    s = str(val or "")
+    if not s:
+        return ""
+    if len(s) <= 2:
+        return "*" * len(s)
+    if len(s) <= 4:
+        return s[0] + ("•" * (len(s) - 1))
+    return s[:2] + ("•" * min(8, len(s) - 3)) + s[-1]
+
+
+def _decode_tshark_hex_bytes(raw_hex: str) -> str:
+    cleaned = (raw_hex or "").replace(":", "").replace(" ", "").strip()
+    if not cleaned:
+        return ""
+    try:
+        data = bytes.fromhex(cleaned)
+        text = data.decode("utf-8", errors="replace")
+        return "".join(ch if (32 <= ord(ch) <= 126 or ch in "\r\n\t") else "." for ch in text)
+    except Exception:
+        return ""
+
+
+def _analyze_http_exposure(proto, info, host, method, uri, content_type, auth_hdr, cookie_hdr, body_hex):
+    """Extract structured HTTP metadata & exposed credential fields from TShark dissector columns."""
+    p_up = (proto or "").upper()
+    is_http = ("HTTP" in p_up and "TLS" not in p_up and "SSL" not in p_up) or bool(method or host or auth_hdr)
+    body_text = _decode_tshark_hex_bytes(body_hex)
+    exposed_fields = []
+    seen = set()
+
+    def add_field(name, value, location, always=False):
+        k = (name or "").strip()
+        if not k:
+            return
+        low_k = k.lower()
+        is_sens = always or low_k in SENSITIVE_PARAM_NAMES or any(
+            s in low_k for s in ("pass", "pwd", "secret", "token", "auth", "user", "uid", "login", "mail", "cred", "key")
+        )
+        if not is_sens:
+            return
+        sig = (location, low_k)
+        if sig in seen:
+            return
+        seen.add(sig)
+        v_clean = str(value or "").strip()[:180]
+        exposed_fields.append({
+            "name": k,
+            "location": location,
+            "masked": _mask_value(v_clean),
+            "value": v_clean,
+        })
+
+    # 1. URL query parameters
+    if uri and "?" in uri:
+        try:
+            for k, v in parse_qsl(urlsplit(uri).query, keep_blank_values=True):
+                add_field(k, v, "query")
+        except Exception:
+            pass
+
+    # 2. HTTP form-urlencoded body
+    ct_low = (content_type or "").lower()
+    if body_text and ("form-urlencoded" in ct_low or ("=" in body_text and "&" in body_text) or "=" in body_text):
+        try:
+            for k, v in parse_qsl(body_text.strip(), keep_blank_values=True):
+                if len(k) <= 64 and "\n" not in k:
+                    add_field(k, v, "body")
+        except Exception:
+            pass
+
+    # 3. Authorization header
+    if auth_hdr:
+        add_field("Authorization", auth_hdr, "header", always=True)
+
+    # 4. Cookies (only flag session/auth-like cookies)
+    if cookie_hdr:
+        for pair in cookie_hdr.split(";"):
+            if "=" in pair:
+                ck, cv = pair.split("=", 1)
+                add_field(ck.strip(), cv.strip(), "cookie")
+
+    # Build masked body preview
+    body_masked = body_text[:600]
+    for f in exposed_fields:
+        if f["location"] == "body" and f["value"]:
+            body_masked = body_masked.replace(f["value"], f["masked"])
+
+    # Determine whether this packet represents an exposed auth / credential event
+    hay = f"{info} {uri} {auth_hdr} {body_text}".lower()
+    matched_kw = None
+    for kw in SENSITIVE_KEYWORDS:
+        if kw in hay:
+            matched_kw = kw
+            break
+    is_cred = bool(exposed_fields or matched_kw)
+
+    http_details = None
+    if is_http or body_text or uri:
+        http_details = {
+            "host": (host or "").strip(),
+            "method": (method or "").strip(),
+            "uri": (uri or "").strip(),
+            "content_type": (content_type or "").strip(),
+            "authorization_masked": _mask_value(auth_hdr) if auth_hdr else "",
+            "authorization_raw": (auth_hdr or "").strip()[:240],
+            "cookie_present": bool(cookie_hdr),
+            "cookie_masked": "; ".join(
+                f"{p.split('=',1)[0].strip()}={_mask_value(p.split('=',1)[1].strip())}" if "=" in p else p.strip()
+                for p in (cookie_hdr or "").split(";") if p.strip()
+            )[:320],
+            "cookie_raw": (cookie_hdr or "").strip()[:320],
+            "body_preview_masked": body_masked,
+            "body_preview_raw": body_text[:600],
+            "cleartext": True,
+            "matched_keyword": matched_kw,
+        }
+
+    return is_cred, exposed_fields, http_details, matched_kw
 
 
 def _sudo_prefix():
@@ -992,7 +1146,8 @@ def register_bettercap_events(socketio: SocketIO):
     def bc_sniffer_start(data):
         """Start live packet sniffing via tshark (or replay a PCAP file), streaming packets to the UI."""
         iface = data.get("interface", "")
-        bpf_filter = (data.get("filter", "") or "").strip()
+        raw_filter = (data.get("filter", "") or "").strip()
+        explicit_display_filter = (data.get("display_filter", "") or "").strip()
         pcap_file = (data.get("pcap_file", "") or "").strip()
 
         if not pcap_file and not iface:
@@ -1031,8 +1186,17 @@ def register_bettercap_events(socketio: SocketIO):
             "-e", "_ws.col.Protocol",
             "-e", "frame.len",
             "-e", "_ws.col.Info",
+            # Extra HTTP inspection fields (cols 7..13, optional for backwards compatibility)
+            "-e", "http.host",
+            "-e", "http.request.method",
+            "-e", "http.request.uri",
+            "-e", "http.content_type",
+            "-e", "http.authorization",
+            "-e", "http.cookie",
+            "-e", "http.file_data",
         ]
 
+        active_filter_desc = ""
         if pcap_file:
             if not os.path.exists(pcap_file):
                 _emit_error(socketio, "arp", "PCAP file not found", pcap_file)
@@ -1040,24 +1204,38 @@ def register_bettercap_events(socketio: SocketIO):
                 emit("bc_sniffer_status", {"active": False})
                 return
             cmd.extend(["-r", pcap_file])
-            if bpf_filter:
-                cmd.extend(["-Y", bpf_filter])
+            disp = explicit_display_filter or raw_filter
+            if disp:
+                cmd.extend(["-Y", disp])
+                active_filter_desc = f"display filter: {disp}"
             source_desc = f"PCAP {os.path.basename(pcap_file)}"
         else:
             if os.geteuid() != 0 and _has_root_privileges():
                 cmd.insert(0, "sudo")
                 cmd.insert(1, "-n")
             cmd.extend(["-i", iface])
-            if bpf_filter:
-                cmd.extend(["-f", bpf_filter])
+            if explicit_display_filter:
+                cmd.extend(["-Y", explicit_display_filter])
+                active_filter_desc = f"display filter: {explicit_display_filter}"
+                if raw_filter and _classify_tshark_filter(raw_filter) == "bpf":
+                    cmd.extend(["-f", raw_filter])
+                    active_filter_desc = f"BPF: {raw_filter}, display: {explicit_display_filter}"
+            elif raw_filter:
+                kind = _classify_tshark_filter(raw_filter)
+                if kind == "display":
+                    cmd.extend(["-Y", raw_filter])
+                    active_filter_desc = f"display filter: {raw_filter}"
+                else:
+                    cmd.extend(["-f", raw_filter])
+                    active_filter_desc = f"BPF filter: {raw_filter}"
             source_desc = iface
 
         emit("bc_terminal", {
             "module": "arp",
-            "line": f"[*] Starting live packet sniffer on {source_desc}" + (f" (filter: {bpf_filter})" if bpf_filter else "") + "...",
-            "clean": f"[*] Starting live packet sniffer on {source_desc}" + (f" (filter: {bpf_filter})" if bpf_filter else "") + "...",
+            "line": f"[*] Starting packet sniffer on {source_desc}" + (f" ({active_filter_desc})" if active_filter_desc else "") + "...",
+            "clean": f"[*] Starting packet sniffer on {source_desc}" + (f" ({active_filter_desc})" if active_filter_desc else "") + "...",
         })
-        emit("bc_sniffer_status", {"active": True, "interface": iface})
+        emit("bc_sniffer_status", {"active": True, "interface": iface, "filter": active_filter_desc})
 
         try:
             proc = subprocess.Popen(
@@ -1082,6 +1260,7 @@ def register_bettercap_events(socketio: SocketIO):
             return
 
         creds_log_path = LOGS_DIR / "captured_credentials.txt"
+        creds_jsonl_path = LOGS_DIR / "credential_exposures.jsonl"
 
         def stream_packets():
             try:
@@ -1092,8 +1271,11 @@ def register_bettercap_events(socketio: SocketIO):
                     parts = line.rstrip('\n').split('\t')
                     if len(parts) < 7:
                         continue
+                    while len(parts) < 14:
+                        parts.append("")
 
                     num, pkt_time, src, dst, proto, length, info = parts[:7]
+                    http_host, http_method, http_uri, http_ct, http_auth, http_cookie, http_body_hex = parts[7:14]
                     bettercap_state["arp"]["packet_count"] += 1
 
                     # Update protocol stats
@@ -1117,27 +1299,54 @@ def register_bettercap_events(socketio: SocketIO):
                     else:
                         bettercap_state["arp"]["proto_stats"]["OTHER"] += 1
 
-                    # Credential detection
-                    is_credential = False
-                    combined = f"{info} {line}".lower()
-                    for kw in SENSITIVE_KEYWORDS:
-                        if kw in combined:
-                            is_credential = True
-                            cred_entry = {
-                                "time": datetime.now().strftime("%H:%M:%S"),
-                                "proto": proto,
-                                "src": src,
-                                "dst": dst,
-                                "info": info[:200],
+                    # Structured HTTP / credential exposure analysis
+                    is_credential, exposed_fields, http_details, matched_kw = _analyze_http_exposure(
+                        proto, info, http_host, http_method, http_uri, http_ct, http_auth, http_cookie, http_body_hex
+                    )
+                    if is_credential:
+                        now_str = datetime.now().strftime("%H:%M:%S")
+                        target_summary = f"{http_method} {http_host}{http_uri}".strip() if (http_method or http_host) else info[:200]
+                        cred_entry = {
+                            "time": now_str,
+                            "frame_num": num,
+                            "proto": proto,
+                            "src": src,
+                            "dst": dst,
+                            "host": http_host,
+                            "method": http_method,
+                            "uri": http_uri,
+                            "info": info[:240],
+                            "exposed_fields": [
+                                {"name": f["name"], "location": f["location"], "masked": f["masked"]}
+                                for f in exposed_fields
+                            ],
+                            "matched_keyword": matched_kw,
+                            "cleartext": True,
+                            "source": os.path.basename(pcap_file) if pcap_file else f"live:{iface}",
+                        }
+                        bettercap_state["arp"]["credentials"].append(cred_entry)
+                        socketio.emit("bc_credential_detected", {
+                            **cred_entry,
+                            "exposed_fields_full": exposed_fields,
+                            "http": http_details,
+                        })
+                        try:
+                            with open(creds_log_path, "a") as cf:
+                                cf.write(f"[{now_str}] [{proto}] {src} -> {dst}: {info[:200]}\n")
+                        except Exception:
+                            pass
+                        try:
+                            jsonl_record = {
+                                **cred_entry,
+                                "timestamp": datetime.now().isoformat(),
+                                "target_summary": target_summary[:260],
+                                "exposed_fields": exposed_fields,
+                                "body_preview_masked": http_details["body_preview_masked"] if http_details else "",
                             }
-                            bettercap_state["arp"]["credentials"].append(cred_entry)
-                            socketio.emit("bc_credential_detected", cred_entry)
-                            try:
-                                with open(creds_log_path, "a") as cf:
-                                    cf.write(f"[{cred_entry['time']}] [{proto}] {src} -> {dst}: {info[:200]}\n")
-                            except Exception:
-                                pass
-                            break
+                            with open(creds_jsonl_path, "a") as jf:
+                                jf.write(json.dumps(jsonl_record) + "\n")
+                        except Exception:
+                            pass
 
                     # Emit packet to UI
                     packet = {
@@ -1149,6 +1358,8 @@ def register_bettercap_events(socketio: SocketIO):
                         "length": length,
                         "info": info[:300],
                         "credential": is_credential,
+                        "exposed_fields": exposed_fields,
+                        "http": http_details,
                     }
                     socketio.emit("bc_packet", packet)
 
