@@ -107,6 +107,117 @@
     </div>
 </div>
 
+<!-- Deep Packet Content Inspector Modal -->
+<div class="vx-modal-backdrop" id="deepInspectBackdrop" aria-hidden="true" onclick="if(event.target===this)closeDeepPacketModal()">
+    <div class="vx-modal vx-modal--xl" role="dialog" aria-label="Deep Packet Content Inspector">
+        <div class="vx-modal__header">
+            <div class="vx-deep-head">
+                <div class="vx-btn-group" style="gap:7px;">
+                    <span class="vx-proto-tag" id="deepProtoTag">FRAME</span>
+                    <h3 class="vx-modal__title" id="deepModalTitle">Frame #0</h3>
+                    <span class="vx-pill" id="deepSizePill">0 B</span>
+                    <span class="vx-mono" id="deepSourceLabel" style="font-size:0.7rem;color:var(--text-3);">—</span>
+                </div>
+                <div class="vx-deep-sub" id="deepHeadline">—</div>
+            </div>
+            <div class="vx-btn-group">
+                <button type="button" class="vx-icon-btn vx-icon-btn--xs" onclick="stepDeepPacket(-1)" title="Previous frame (←)" aria-label="Previous frame">
+                    <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <button type="button" class="vx-icon-btn vx-icon-btn--xs" onclick="stepDeepPacket(1)" title="Next frame (→)" aria-label="Next frame">
+                    <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+                <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs" id="btnDeepCopyCurl" style="display:none;" onclick="copyDeepPacketCurl()">Copy cURL</button>
+                <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs" onclick="copyDeepPacketHex()">Copy Hex</button>
+                <button type="button" class="vx-btn vx-btn--danger vx-btn--xs" onclick="flagInspectedPacketInReport()">Flag</button>
+                <button type="button" class="vx-icon-btn vx-icon-btn--xs" onclick="closeDeepPacketModal()" aria-label="Close deep inspector">
+                    <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+        <div class="vx-deep-tabs">
+            <button type="button" class="vx-deep-tab active" data-dtab="dissect" onclick="switchDeepTab('dissect')">Dissection &amp; Hex</button>
+            <button type="button" class="vx-deep-tab" data-dtab="strings" onclick="switchDeepTab('strings')">Readable Strings <span class="vx-deep-tab__n" id="deepStringsCount">0</span></button>
+            <button type="button" class="vx-deep-tab" data-dtab="conv" onclick="switchDeepTab('conv')">Conversation <span class="vx-deep-tab__n" id="deepConvCount">0</span></button>
+            <button type="button" class="vx-deep-tab" data-dtab="raw" onclick="switchDeepTab('raw')">Raw UTF-8</button>
+            <span class="vx-deep-byte-status" id="deepByteStatus">Click any field to highlight bytes</span>
+        </div>
+        <div class="vx-modal__body vx-deep-body">
+            <!-- Tab 1: Dissection Tree + Hex/ASCII -->
+            <div class="vx-deep-panel active" id="deepPanelDissect">
+                <div class="vx-deep-split">
+                    <div class="vx-deep-pane">
+                        <div class="vx-deep-pane__head">
+                            <span>Protocol Dissection Tree</span>
+                            <input id="deepTreeFilter" class="vx-input vx-input--xs" placeholder="Filter fields..." oninput="renderDeepTree()">
+                        </div>
+                        <div class="vx-deep-tree" id="deepTreeBody">
+                            <div class="vx-empty">Loading packet dissection…</div>
+                        </div>
+                    </div>
+                    <div class="vx-deep-pane">
+                        <div class="vx-deep-pane__head">
+                            <span>Hex &amp; ASCII Dump</span>
+                            <span class="vx-mono" id="deepHexRange" style="font-size:0.65rem;color:var(--text-3);">—</span>
+                        </div>
+                        <div class="vx-hex-dump" id="deepHexBody">
+                            <div class="vx-empty">Loading raw bytes…</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Readable ASCII Strings -->
+            <div class="vx-deep-panel" id="deepPanelStrings">
+                <div class="vx-deep-pane__head" style="border-radius:var(--radius-sm) var(--radius-sm) 0 0;border:1px solid var(--border);border-bottom:none;">
+                    <span>Extracted Printable Strings (min 4 chars)</span>
+                    <div class="vx-btn-group">
+                        <input id="deepStringsFilter" class="vx-input vx-input--xs" placeholder="Search strings..." oninput="renderDeepStrings()">
+                        <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs" onclick="copyDeepStrings()">Copy All</button>
+                    </div>
+                </div>
+                <div class="vx-deep-strings" id="deepStringsBody"></div>
+            </div>
+
+            <!-- Tab 3: Follow Conversation Transcript -->
+            <div class="vx-deep-panel" id="deepPanelConv">
+                <div class="vx-deep-pane__head" style="border-radius:var(--radius-sm) var(--radius-sm) 0 0;border:1px solid var(--border);border-bottom:none;">
+                    <span id="deepConvHeader">Host Conversation Transcript</span>
+                    <span class="vx-mono" style="font-size:0.65rem;color:var(--text-3);">Click any message to inspect its bytes</span>
+                </div>
+                <div class="vx-conv-transcript" id="deepConvBody"></div>
+            </div>
+
+            <!-- Tab 4: Raw UTF-8 Preview -->
+            <div class="vx-deep-panel" id="deepPanelRaw">
+                <div class="vx-deep-pane__head" style="border-radius:var(--radius-sm) var(--radius-sm) 0 0;border:1px solid var(--border);border-bottom:none;">
+                    <span>Decoded UTF-8 / Printable Stream</span>
+                    <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs" onclick="copyDeepUtf8()">Copy Text</button>
+                </div>
+                <pre class="vx-deep-raw" id="deepRawBody"></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Capture Vault Quick Peek Modal -->
+<div class="vx-modal-backdrop" id="capPeekBackdrop" aria-hidden="true" onclick="if(event.target===this)closeCapturePeekModal()">
+    <div class="vx-modal vx-modal--sm" role="dialog" aria-label="Capture Quick Peek">
+        <div class="vx-modal__header">
+            <div>
+                <span class="vx-eyebrow">Capture Quick Peek</span>
+                <h3 class="vx-modal__title" id="capPeekTitle">capture.cap</h3>
+            </div>
+            <button type="button" class="vx-icon-btn vx-icon-btn--xs" onclick="closeCapturePeekModal()" aria-label="Close peek">
+                <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <div class="vx-modal__body" id="capPeekBody">
+            <div class="vx-empty">Inspecting capture summary…</div>
+        </div>
+    </div>
+</div>
+
 <!-- Slide-Over Finding Detail Drawer -->
 <div class="vx-drawer-backdrop" id="findingDrawerBackdrop" onclick="if(event.target===this)closeFindingDrawer()">
     <aside class="vx-side-drawer" id="findingDrawer" role="dialog" aria-label="Finding details">
@@ -694,6 +805,7 @@
                                     <label class="vx-label" for="mitmBpfFilter">Filter <span class="vx-label-muted">(display or BPF: <code>http</code>, <code>dns</code>, <code>port 80</code>)</span></label>
                                     <input id="mitmBpfFilter" class="vx-input" placeholder="http or http.request.method == POST">
                                     <div class="vx-chip-row">
+                                        <button type="button" class="vx-chip" onclick="applyLiveFilterPreset('http or tls.handshake.type == 1 or quic or dns')">Browser / Web</button>
                                         <button type="button" class="vx-chip" onclick="applyLiveFilterPreset('http')">http</button>
                                         <button type="button" class="vx-chip" onclick="applyLiveFilterPreset('http.request.method == POST')">HTTP POST</button>
                                         <button type="button" class="vx-chip" onclick="applyLiveFilterPreset('dns')">dns</button>
@@ -747,6 +859,7 @@
 
                 <!-- Protocol Telemetry Strip -->
                 <div class="vx-card vx-analytics-card vx-reveal">
+                    <div class="vx-capture-digest" id="mitmCaptureDigest" style="display:none;"></div>
                     <div class="vx-stats-strip">
                         <div class="vx-stat"><span class="vx-stat__k">Packets</span><span class="vx-stat__v" id="stTotal">0</span></div>
                         <div class="vx-stat vx-stat--dns"><span class="vx-stat__k">DNS</span><span class="vx-stat__v" id="stDNS">0</span></div>
@@ -760,6 +873,26 @@
                             <span class="vx-stat__v" id="stCreds">0</span>
                         </button>
                     </div>
+                    <div class="vx-telemetry-pulse">
+                        <div class="vx-pulse-metrics">
+                            <span class="vx-pulse-metric"><span class="vx-pulse-metric__k">Rate</span> <strong id="stRate">0</strong> pkt/s</span>
+                            <span class="vx-pulse-metric"><span class="vx-pulse-metric__k">Avg Size</span> <strong id="stAvgLen">0 B</strong></span>
+                            <span class="vx-pulse-metric"><span class="vx-pulse-metric__k">Hosts</span> <strong id="stHosts">0</strong></span>
+                            <span class="vx-pulse-metric"><span class="vx-pulse-metric__k">Sites</span> <strong id="stWebsites">0</strong></span>
+                            <span class="vx-pulse-metric"><span class="vx-pulse-metric__k">Volume</span> <strong id="stBytes">0 B</strong></span>
+                        </div>
+                        <div class="vx-color-legend" aria-label="Color key">
+                            <span class="vx-stream-legend-item is-login"><i></i>Login/Auth</span>
+                            <span class="vx-stream-legend-item is-http"><i></i>HTTP</span>
+                            <span class="vx-stream-legend-item is-https"><i></i>HTTPS</span>
+                            <span class="vx-stream-legend-item is-dns"><i></i>DNS</span>
+                            <span class="vx-stream-legend-item is-arp"><i></i>ARP</span>
+                            <span class="vx-stream-legend-item is-wifi"><i></i>802.11</span>
+                        </div>
+                        <div class="vx-sparkline-wrap" title="Recent packet burst activity">
+                            <svg id="pktSparkline" class="vx-sparkline" viewBox="0 0 260 28" preserveAspectRatio="none" aria-hidden="true"></svg>
+                        </div>
+                    </div>
                     <div class="vx-proto-bar" id="protoDistBar" title="Protocol distribution"></div>
                 </div>
 
@@ -767,29 +900,98 @@
                 <div class="vx-stream-split" id="streamSplit">
                     <div class="vx-card vx-stream-card">
                         <div class="vx-card__header vx-stream-toolbar">
-                            <div class="vx-proto-pills">
-                                <button class="vx-filter-pill active" data-proto="ALL" onclick="setPacketProtoFilter('ALL', this)">All</button>
-                                <button class="vx-filter-pill" data-proto="DNS" onclick="setPacketProtoFilter('DNS', this)">DNS</button>
-                                <button class="vx-filter-pill" data-proto="HTTP" onclick="setPacketProtoFilter('HTTP', this)">HTTP</button>
-                                <button class="vx-filter-pill" data-proto="TLS" onclick="setPacketProtoFilter('TLS', this)">TLS</button>
-                                <button class="vx-filter-pill" data-proto="ARP" onclick="setPacketProtoFilter('ARP', this)">ARP</button>
-                                <button class="vx-filter-pill" data-proto="TCP" onclick="setPacketProtoFilter('TCP', this)">TCP</button>
-                                <button class="vx-filter-pill" data-proto="UDP" onclick="setPacketProtoFilter('UDP', this)">UDP</button>
-                                <button class="vx-filter-pill vx-filter-pill--danger" data-proto="CRED" onclick="setPacketProtoFilter('CRED', this)">Credentials</button>
+                            <div class="vx-stream-toolbar__top">
+                                <div class="vx-segmented vx-segmented--sm vx-segmented--4" role="tablist" aria-label="Packet view mode">
+                                    <button type="button" class="vx-seg-btn active" id="viewModeFeed" onclick="setPacketViewMode('feed')" role="tab" aria-selected="true">
+                                        <svg class="vx-ico vx-ico--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/></svg>
+                                        Feed
+                                    </button>
+                                    <button type="button" class="vx-seg-btn" id="viewModeWeb" onclick="setPacketViewMode('web')" role="tab" aria-selected="false">
+                                        <svg class="vx-ico vx-ico--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg>
+                                        Web Traffic
+                                    </button>
+                                    <button type="button" class="vx-seg-btn" id="viewModeFlow" onclick="setPacketViewMode('flow')" role="tab" aria-selected="false">
+                                        <svg class="vx-ico vx-ico--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.3 10.9 16.7 7.1M7.3 13.1l9.4 3.8"/></svg>
+                                        Flow Map
+                                    </button>
+                                    <button type="button" class="vx-seg-btn" id="viewModeTable" onclick="setPacketViewMode('table')" role="tab" aria-selected="false">
+                                        <svg class="vx-ico vx-ico--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>
+                                        Table
+                                    </button>
+                                </div>
+                                <div class="vx-btn-group">
+                                    <input id="pktSearchInput" class="vx-input vx-input--sm" placeholder="Filter host, domain, SSID, info..." oninput="onPacketSearchChange()">
+                                    <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs active" id="btnPacketCollapse" onclick="togglePacketCollapse()" title="Group repetitive identical frames (beacons, ACKs, RTS/CTS) into count badges">Group noise</button>
+                                    <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs" id="btnPacketPause" onclick="togglePacketPause()" title="Freeze stream display while capturing in background">Pause</button>
+                                    <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs active" id="btnPacketScroll" onclick="togglePacketAutoScroll()">Auto-scroll</button>
+                                    <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs" onclick="exportStreamJson()">Export JSON</button>
+                                    <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs" onclick="clearPacketView()">Clear</button>
+                                </div>
                             </div>
-                            <div class="vx-btn-group">
-                                <input id="pktSearchInput" class="vx-input vx-input--sm" placeholder="Filter IP, protocol, info..." oninput="onPacketSearchChange()">
-                                <button class="vx-btn vx-btn--ghost vx-btn--xs active" id="btnPacketScroll" onclick="togglePacketAutoScroll()">Auto-scroll</button>
-                                <button class="vx-btn vx-btn--ghost vx-btn--xs" onclick="exportStreamJson()">Export JSON</button>
-                                <button class="vx-btn vx-btn--ghost vx-btn--xs" onclick="clearPacketView()">Clear</button>
+                            <div class="vx-stream-toolbar__bottom">
+                                <div class="vx-proto-pills">
+                                    <button class="vx-filter-pill active" data-proto="ALL" onclick="setPacketProtoFilter('ALL', this)">All</button>
+                                    <button class="vx-filter-pill vx-filter-pill--web" data-proto="WEB" onclick="setPacketProtoFilter('WEB', this)">Browser / Web</button>
+                                    <button class="vx-filter-pill" data-proto="DNS" onclick="setPacketProtoFilter('DNS', this)">DNS</button>
+                                    <button class="vx-filter-pill" data-proto="HTTP" onclick="setPacketProtoFilter('HTTP', this)">HTTP</button>
+                                    <button class="vx-filter-pill" data-proto="TLS" onclick="setPacketProtoFilter('TLS', this)">TLS</button>
+                                    <button class="vx-filter-pill" data-proto="ARP" onclick="setPacketProtoFilter('ARP', this)">ARP</button>
+                                    <button class="vx-filter-pill" data-proto="TCP" onclick="setPacketProtoFilter('TCP', this)">TCP</button>
+                                    <button class="vx-filter-pill" data-proto="UDP" onclick="setPacketProtoFilter('UDP', this)">UDP</button>
+                                    <button class="vx-filter-pill" data-proto="802.11" onclick="setPacketProtoFilter('802.11', this)">802.11</button>
+                                    <button class="vx-filter-pill" data-proto="EAPOL" onclick="setPacketProtoFilter('EAPOL', this)">EAPOL</button>
+                                    <button class="vx-filter-pill vx-filter-pill--danger" data-proto="CRED" onclick="setPacketProtoFilter('CRED', this)">Credentials</button>
+                                </div>
+                                <span class="vx-stream-caption" id="streamViewCaption">0 frames displayed</span>
                             </div>
                         </div>
 
-                        <div class="vx-pkt-head">
-                            <span>#</span><span>Time</span><span>Source</span><span>Destination</span><span>Proto</span><span>Len</span><span>Decoded Frame Info</span>
+                        <!-- Mode 1: Human-Readable Story Feed -->
+                        <div class="vx-feed-body" id="packetFeed">
+                            <div class="vx-empty">Start a live stream or replay a workspace capture to see a human-readable packet story.</div>
                         </div>
-                        <div class="vx-pkt-body" id="packetBody">
-                            <div class="vx-empty">Start a live stream or replay a workspace capture to inspect packets.</div>
+
+                        <!-- Mode 2: Live Browser & Web Traffic Monitor (ONLY websites, HTTP URLs, DNS, Logins) -->
+                        <div class="vx-web-wrap" id="packetWebWrap" style="display:none;">
+                            <div class="vx-web-sites-bar" id="webSitesBar">
+                                <span class="vx-web-sites-label">Visited Websites</span>
+                                <span class="vx-label-muted" id="webSitesEmpty">Waiting for HTTP, HTTPS (SNI), or DNS browser activity…</span>
+                            </div>
+                            <div class="vx-web-feed" id="packetWebFeed">
+                                <div class="vx-empty">Browser-only mode filters out raw TCP/UDP/ARP/802.11 noise and highlights visited websites, HTTP URLs, DNS lookups, and login attempts.</div>
+                            </div>
+                        </div>
+
+                        <!-- Mode 2: Interactive Conversation Flow Map -->
+                        <div class="vx-flowmap-wrap" id="packetFlowMap" style="display:none;">
+                            <div class="vx-flowmap-grid">
+                                <div class="vx-flowmap-stage">
+                                    <div class="vx-flowmap-stage__head">
+                                        <span>Live Talker Topology</span>
+                                        <span class="vx-flowmap-hint">Click any host or link to filter stream</span>
+                                    </div>
+                                    <svg id="flowTopologySvg" class="vx-flow-svg" viewBox="0 0 640 380" role="img" aria-label="Network host communication graph"></svg>
+                                </div>
+                                <div class="vx-flowmap-side">
+                                    <div class="vx-flowmap-stage__head">
+                                        <span>Top Conversations</span>
+                                        <span class="vx-flowmap-hint" id="flowConvCount">0 pairs</span>
+                                    </div>
+                                    <div class="vx-conv-list" id="flowConvList">
+                                        <div class="vx-empty">Waiting for packets to map conversations…</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Mode 3: Classic Dissector Grid -->
+                        <div id="packetTableWrap" style="display:none;">
+                            <div class="vx-pkt-head">
+                                <span>#</span><span>Time</span><span>Source</span><span>Destination</span><span>Proto</span><span>Len</span><span>Decoded Frame Info</span>
+                            </div>
+                            <div class="vx-pkt-body" id="packetBody">
+                                <div class="vx-empty">Start a live stream or replay a workspace capture to inspect packets.</div>
+                            </div>
                         </div>
                     </div>
 
@@ -800,6 +1002,12 @@
                                 <span>Frame #<span id="inspPktNum">0</span></span>
                             </div>
                             <div class="vx-btn-group">
+                                <button class="vx-icon-btn vx-icon-btn--xs" onclick="stepInspectedPacket(-1)" title="Previous frame" aria-label="Previous frame">
+                                    <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m15 18-6-6 6-6"/></svg>
+                                </button>
+                                <button class="vx-icon-btn vx-icon-btn--xs" onclick="stepInspectedPacket(1)" title="Next frame" aria-label="Next frame">
+                                    <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m9 18 6-6-6-6"/></svg>
+                                </button>
                                 <button class="vx-btn vx-btn--ghost vx-btn--xs" onclick="copyInspectedPacket()">Copy</button>
                                 <button class="vx-icon-btn vx-icon-btn--xs" onclick="closePacketInspector()" aria-label="Close inspector">
                                     <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M18 6 6 18M6 6l12 12"/></svg>
@@ -808,6 +1016,25 @@
                         </div>
                         <div class="vx-card__body">
                             <div class="vx-insp-meta" id="inspTimestamp">0.000s</div>
+
+                            <!-- Plain-English Story Banner -->
+                            <div class="vx-story-box" id="inspStoryBox">
+                                <div class="vx-story-box__title" id="inspStoryTitle">—</div>
+                                <div class="vx-story-box__desc" id="inspStoryDesc">—</div>
+                            </div>
+
+                            <!-- Deep Content Inspector Shortcuts -->
+                            <div class="vx-btn-group" style="margin-bottom:12px;">
+                                <button type="button" class="vx-btn vx-btn--primary vx-btn--xs" style="flex:1;" onclick="openDeepPacketModal()">
+                                    <svg class="vx-ico vx-ico--xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+                                    Inspect Contents &amp; Hex
+                                </button>
+                                <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs" onclick="openDeepPacketModal('conv')">Conversation</button>
+                            </div>
+
+                            <!-- Layer Encapsulation Stack -->
+                            <div class="vx-layer-stack" id="inspLayers"></div>
+
                             <div class="vx-flow-diagram">
                                 <div class="vx-flow-box">
                                     <span class="vx-flow-box__lbl">Source</span>
@@ -831,7 +1058,7 @@
                                 </div>
                             </div>
                             <div class="vx-field" style="margin-top:14px;">
-                                <span class="vx-label">Decoded Frame Summary</span>
+                                <span class="vx-label">Raw Wireshark Frame Info</span>
                                 <div class="vx-payload-box" id="inspInfoVal">—</div>
                             </div>
 

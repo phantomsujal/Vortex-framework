@@ -10,6 +10,7 @@ workspace/logs/*.pid
 workspace/logs/captured_credentials.txt
 workspace/logs/vortex_capture.pcap
 workspace/logs/vortex_arp_capture.pcap
+workspace/logs/vortex_live_session.pcap
 workspace/logs/*_report.json
 workspace/logs/ble_scan.json
 workspace/wifite_stream.log

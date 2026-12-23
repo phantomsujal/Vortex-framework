@@ -110,6 +110,18 @@ const appState = {
     inspectorRevealSecrets: false,
     packetProtoFilter: 'ALL',
     packetSearch: '',
+    packetViewMode: 'feed',
+    packetCollapseNoise: true,
+    packetPaused: false,
+    packetBurstBins: new Array(28).fill(0),
+    packetTotalBytes: 0,
+    packetUniqueHosts: new Set(),
+    visitedWebsites: new Map(),
+    packetRecentTimes: [],
+    packetRenderTimer: null,
+    activePcapFile: '',
+    deepPacketData: null,
+    deepTab: 'dissect',
     autoScrollPackets: true,
     inspectedPacketNum: null,
     liveStats: { total: 0, DNS: 0, HTTP: 0, TLS: 0, ARP: 0, TCP: 0, UDP: 0, OTHER: 0, creds: 0 },
@@ -130,9 +142,9 @@ const appState = {
     cmdActiveIdx: 0,
 };
 
-const MAX_PACKETS = 2000;
-const MAX_DOM_PACKETS = 500;
-const MAX_LOGS = 500;
+const MAX_PACKETS = 10000;
+const MAX_DOM_PACKETS = 1000;
+const MAX_LOGS = 2000;
 
 // ─── Utilities ──────────────────────────────────────────────────────
 function escapeHtml(value) {
@@ -928,6 +940,7 @@ socket.on('bc_wifi_handshake_list', (data) => {
         <div class="vx-vault-item">
             <div><div class="vx-vault-item__name">${escapeHtml(f.name)}</div><div class="vx-vault-item__meta">${formatBytes(f.size)} · ${escapeHtml(f.modified)}</div></div>
             <div class="vx-btn-group">
+                <button class="vx-btn vx-btn--ghost vx-btn--xs" onclick="peekVaultFile(${i})">Peek</button>
                 <button class="vx-btn vx-btn--ghost vx-btn--xs" onclick="loadVaultIntoCracker(${i})">Crack</button>
                 <button class="vx-btn vx-btn--ghost vx-btn--xs" onclick="replayVaultFile('${escapeHtml(f.file)}')">Replay</button>
             </div>
@@ -1033,6 +1046,7 @@ function applyLiveFilterPreset(expr) {
 }
 function startPacketSniffer() {
     if (!appState.selectedIface) { showToast('Adapter Required', 'Select an interface first.', 'warning'); return; }
+    appState.activePcapFile = '';
     clearPacketView();
     const rawFilter = document.getElementById('mitmBpfFilter').value.trim();
     socket.emit('bc_sniffer_start', { interface: appState.selectedIface, filter: rawFilter });
@@ -1040,14 +1054,17 @@ function startPacketSniffer() {
 function startCaptureReplay() {
     const file = document.getElementById('mitmReplayFile').value;
     if (!file) { showToast('Capture Required', 'Select a capture file to replay.', 'warning'); return; }
+    appState.activePcapFile = file;
     clearPacketView();
     socket.emit('bc_sniffer_start', { pcap_file: file, display_filter: document.getElementById('mitmReplayFilter').value.trim() });
 }
 function stopPacketSniffer() { socket.emit('bc_sniffer_stop'); }
 socket.on('bc_sniffer_status', (d) => {
     const active = Boolean(d.active);
+    if (d.source_file) appState.activePcapFile = d.source_file;
     appState.runningFlags.sniffer = active;
     updateSidebarPulse();
+    updateCaptureDigest();
     const pill = document.getElementById('mitmSnifferPill'); if (pill) { pill.className = `vx-pill ${active ? 'vx-pill--accent' : ''}`; pill.textContent = active ? 'Stream: Live' : 'Stream: Idle'; }
     const nb = document.getElementById('navMitmBadge'); if (nb) nb.style.display = active ? 'inline-block' : 'none';
     const sb = document.getElementById('btnSnifferStart'); if (sb) { sb.disabled = active; sb.textContent = active ? 'Streaming...' : 'Start Live Stream'; }
@@ -1055,54 +1072,414 @@ socket.on('bc_sniffer_status', (d) => {
 });
 function getProtoBucket(proto) {
     const p = (proto || '').toUpperCase();
-    if (p.includes('DNS')) return 'DNS';
+    if (p.includes('EAPOL')) return 'EAPOL';
+    if (p.includes('DNS') || p.includes('MDNS') || p.includes('LLMNR')) return 'DNS';
     if (p.includes('HTTP') && !p.includes('TLS') && !p.includes('SSL')) return 'HTTP';
-    if (p.includes('TLS') || p.includes('SSL')) return 'TLS';
+    if (p.includes('TLS') || p.includes('SSL') || p.includes('QUIC')) return 'TLS';
     if (p.includes('ARP')) return 'ARP';
+    if (p.includes('802.11') || p.includes('WIFI')) return 'WIFI';
+    if (p.includes('ICMP')) return 'ICMP';
     if (p.includes('TCP')) return 'TCP';
     if (p.includes('UDP')) return 'UDP';
     return 'OTHER';
 }
+const PROTO_ICONS = {
+    DNS:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg>',
+    HTTP:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="2.2"/></svg>',
+    TLS:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    ARP:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg>',
+    WIFI:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1.3" fill="currentColor"/></svg>',
+    EAPOL: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 3.5v5.5c0 4.8-3.4 8-8 9.5-4.6-1.5-8-4.7-8-9.5V6.5L12 3z"/><path d="m9.2 12.2 2 2 3.8-4"/></svg>',
+    TCP:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h10l3 4-3 4H4z"/><path d="M17 12h3"/></svg>',
+    UDP:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 12 4-4v3h10V8l4 4-4 4v-3H7v3z"/></svg>',
+    ICMP:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>',
+    CRED:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.4 17.6A2 2 0 0 0 4.1 20.6h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
+    OTHER: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 10h8M8 14h5"/></svg>',
+};
+const PROTO_HEX = {
+    DNS: 'var(--info)', HTTP: 'var(--ok)', TLS: 'var(--accent)', ARP: 'var(--warn)',
+    WIFI: '#A78BFA', EAPOL: '#34D399', TCP: '#64748B', UDP: '#94A3B8', ICMP: '#F472B6', OTHER: 'var(--accent)',
+};
+
+function decodePacketHuman(pkt) {
+    const info = String(pkt.info || '');
+    const proto = String(pkt.proto || 'FRAME');
+    const bucket = getProtoBucket(proto);
+    const meta = pkt.meta || {};
+    const h = pkt.http || null;
+    const len = parseInt(pkt.length, 10) || 0;
+    const src = pkt.src || 'Unknown';
+    const dst = pkt.dst || 'Unknown';
+
+    let headline = info || `${proto} frame`;
+    let detail = '';
+    let explanation = `Captured ${proto} frame (${len} bytes) moving from ${src} to ${dst}.`;
+    let badges = [];
+    let noiseKey = null;
+    let layers = [];
+
+    if (bucket === 'EAPOL') {
+        const msgM = info.match(/Message\s*(\d)\s*of\s*4/i);
+        const msgLabel = msgM ? `Message ${msgM[1]}/4` : 'Key Exchange';
+        headline = `WPA 4-Way Handshake · ${msgLabel}`;
+        detail = 'EAPOL authentication key negotiation frame';
+        explanation = `Critical wireless security frame: part of the WPA/WPA2 4-way handshake (${msgLabel}) used to derive encryption keys between client and access point.`;
+        badges.push({ text: 'HANDSHAKE', cls: 'vx-feed-badge--ok' });
+        layers = ['L2 · 802.11 Wireless', 'L2.5 · EAPOL Key'];
+    } else if (bucket === 'WIFI') {
+        const ssid = meta.wlan_ssid || (info.match(/SSID="([^"]*)"/) || [])[1] || '';
+        const biM = info.match(/BI=(\d+)/);
+        if (/beacon frame/i.test(info)) {
+            headline = ssid ? `Wi-Fi Beacon · "${ssid}"` : 'Wi-Fi Beacon (Hidden SSID)';
+            detail = biM ? `Announcing network every ${biM[1]} ms` : 'Access point broadcast advertisement';
+            explanation = ssid
+                ? `Access point ${src} is broadcasting the Wi-Fi network "${ssid}" so nearby devices can discover and connect to it.`
+                : `Access point ${src} is broadcasting a hidden-SSID beacon frame advertising its presence without a visible network name.`;
+            noiseKey = `beacon|${src}|${ssid}`;
+            badges.push({ text: 'BEACON', cls: '' });
+        } else if (/probe request/i.test(info)) {
+            headline = ssid ? `Probe Request looking for "${ssid}"` : 'Wildcard Probe Request';
+            detail = 'Client actively scanning nearby access points';
+            explanation = `Device ${src} is actively asking nearby Wi-Fi networks ${ssid ? `if "${ssid}" is in range` : 'to announce themselves'}.`;
+            noiseKey = `probereq|${src}|${ssid}`;
+        } else if (/probe response/i.test(info)) {
+            headline = ssid ? `Probe Response · "${ssid}"` : 'Probe Response';
+            detail = 'Access point replied to client scan';
+            explanation = `Access point ${src} answered ${dst}'s scan with supported rates and capabilities.`;
+            noiseKey = `proberesp|${src}|${ssid}`;
+        } else if (/deauth/i.test(info)) {
+            headline = 'Deauthentication Frame';
+            detail = 'Forced disconnect signal on wireless link';
+            explanation = `An 802.11 deauthentication management frame was transmitted from ${src} to ${dst}. Repeated bursts indicate client eviction or handshake capture attempts.`;
+            badges.push({ text: 'DEAUTH', cls: 'vx-feed-badge--danger' });
+        } else if (/block ack req/i.test(info)) {
+            headline = 'Block Ack Request';
+            detail = '802.11n/ac bulk delivery check';
+            explanation = `Wireless sender ${src} asked ${dst} to confirm which aggregated frames were received cleanly.`;
+            noiseKey = `bar|${src}|${dst}`;
+        } else if (/block ack/i.test(info)) {
+            headline = 'Block Acknowledgement';
+            detail = 'Confirming aggregated Wi-Fi frames';
+            explanation = `${src} confirmed receipt of a batch of Wi-Fi frames from ${dst}.`;
+            noiseKey = `ba|${src}|${dst}`;
+        } else if (/request-to-send/i.test(info)) {
+            headline = 'RTS · Reserving airtime';
+            detail = 'Collision avoidance handshake';
+            explanation = `Device ${src} asked ${dst} for clear airtime before transmitting data.`;
+            noiseKey = `rts|${src}|${dst}`;
+        } else if (/clear-to-send/i.test(info)) {
+            headline = 'CTS · Airtime granted';
+            detail = 'Ready to receive wireless frame';
+            explanation = `Clear-to-send signal granting permission for the next wireless transmission.`;
+            noiseKey = `cts|${dst}`;
+        } else if (/acknowledgement/i.test(info)) {
+            headline = 'Wi-Fi ACK';
+            detail = 'Single frame delivery confirmed';
+            explanation = `Low-level radio confirmation that the previous frame arrived intact.`;
+            noiseKey = `ack|${dst}`;
+        } else if (/qos null/i.test(info)) {
+            headline = 'QoS Null (Power Save)';
+            detail = 'Client keep-alive / sleep state toggle';
+            explanation = `Lightweight Wi-Fi control frame telling the access point whether ${src} is awake or entering power-save mode.`;
+            noiseKey = `qosnull|${src}|${dst}`;
+        } else if (/authentication/i.test(info)) {
+            headline = '802.11 Authentication Frame';
+            detail = 'Initial wireless join handshake';
+            explanation = `Device ${src} is beginning wireless authentication with ${dst}.`;
+            badges.push({ text: 'AUTH', cls: 'vx-feed-badge--warn' });
+        } else if (/association/i.test(info)) {
+            headline = '802.11 Association Frame';
+            detail = 'Negotiating link with access point';
+            explanation = `Device is associating to the access point and agreeing on channel/encryption parameters.`;
+            badges.push({ text: 'ASSOC', cls: 'vx-feed-badge--ok' });
+        } else if (/data/i.test(info)) {
+            headline = 'Encrypted 802.11 Data Frame';
+            detail = `${len} B wireless payload`;
+            explanation = `Layer-2 Wi-Fi data payload between ${src} and ${dst}. Content is link-encrypted unless decrypted with the network PSK.`;
+            noiseKey = `wdata|${src}|${dst}`;
+        }
+        layers = ['L1 · Radio', 'L2 · IEEE 802.11'];
+    } else if (bucket === 'DNS') {
+        const q = meta.dns_query || (info.match(/\b([a-z0-9-]+(?:\.[a-z0-9-]+)+\.?)\b/i) || [])[1] || '';
+        const isResp = /response/i.test(info);
+        const typeM = info.match(/\b(A|AAAA|PTR|TXT|MX|CNAME|SRV|HTTPS|SVCB|SOA)\b/);
+        if (q) {
+            headline = isResp ? `DNS reply for ${q}` : `Looking up ${q}`;
+            const ipMatch = isResp ? info.match(/\b(\d{1,3}(?:\.\d{1,3}){3})\b/) : null;
+            detail = ipMatch ? `Resolved to ${ipMatch[1]}` : (typeM ? `${typeM[1]} record ${isResp ? 'response' : 'query'}` : (isResp ? 'Name resolution reply' : 'Name resolution query'));
+            explanation = isResp
+                ? `DNS server ${src} returned a ${typeM ? typeM[1] + ' ' : ''}record answer for "${q}" to ${dst}${ipMatch ? ` (pointing to ${ipMatch[1]})` : ''}.`
+                : `Host ${src} asked DNS resolver ${dst} for the ${typeM ? typeM[1] + ' ' : ''}address of "${q}".`;
+        } else {
+            headline = isResp ? 'DNS Response' : 'DNS Query';
+        }
+        if (typeM) badges.push({ text: typeM[1], cls: '' });
+        layers = ['L2 · Link', 'L3 · IP', 'L4 · UDP/53', 'L7 · DNS'];
+    } else if (bucket === 'HTTP') {
+        const method = (h && h.method) || (info.match(/^(GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS)\b/) || [])[1] || '';
+        const host = (h && h.host) || '';
+        const uri = (h && h.uri) || '';
+        const status = meta.http_status || (info.match(/HTTP\/[\d.]+\s+(\d{3})/) || [])[1] || '';
+        if (method) {
+            headline = `${method} ${host}${uri || '/'}`;
+            detail = pkt.credential ? 'Unencrypted auth / sensitive fields detected' : `Cleartext HTTP request to ${host || dst}`;
+            explanation = pkt.credential
+                ? `Security alert: cleartext HTTP ${method} request from ${src} to ${host || dst}${uri} transmits sensitive fields without TLS encryption.`
+                : `Unencrypted HTTP ${method} request from ${src} targeting ${host || dst}${uri || '/'}. Anyone on the path can read headers and body.`;
+            badges.push({ text: method, cls: 'vx-feed-badge--method' });
+        } else if (status) {
+            headline = `HTTP ${status} Response`;
+            detail = info.replace(/^HTTP\/[\d.]+\s*/, '') || 'Server reply over cleartext HTTP';
+            explanation = `Server ${src} answered ${dst} with status code ${status} over an unencrypted HTTP channel.`;
+            badges.push({ text: status, cls: Number(status) >= 400 ? 'vx-feed-badge--warn' : 'vx-feed-badge--ok' });
+        }
+        if (pkt.credential) badges.push({ text: 'CLEARTEXT AUTH', cls: 'vx-feed-badge--danger' });
+        layers = ['L2 · Link', 'L3 · IP', 'L4 · TCP/80', 'L7 · HTTP'];
+    } else if (bucket === 'TLS') {
+        const sni = meta.tls_sni || '';
+        if (/client hello/i.test(info)) {
+            headline = sni ? `TLS Client Hello → ${sni}` : 'TLS Client Hello';
+            detail = 'Negotiating encrypted HTTPS session';
+            explanation = sni
+                ? `Host ${src} initiated an encrypted TLS session to "${sni}" (${dst}). The server name (SNI) is visible in cleartext before encryption begins.`
+                : `Host ${src} started a TLS handshake with ${dst} to agree on cipher suites and keys.`;
+            badges.push({ text: 'HELLO', cls: '' });
+        } else if (/server hello/i.test(info)) {
+            headline = 'TLS Server Hello';
+            detail = 'Selected cipher suite & certificate';
+            explanation = `Server ${src} replied to ${dst} with its chosen TLS cipher suite and encryption parameters.`;
+        } else if (/application data/i.test(info)) {
+            headline = 'Encrypted TLS Application Data';
+            detail = `${len} B ciphertext payload`;
+            explanation = `Encrypted traffic between ${src} and ${dst}. Contents are protected by TLS.`;
+            noiseKey = `tlsdata|${src}|${dst}`;
+        }
+        layers = ['L2 · Link', 'L3 · IP', 'L4 · TCP/443', 'L6/7 · TLS'];
+    } else if (bucket === 'ARP') {
+        const whoM = info.match(/Who has\s+([\d.]+)\?\s*Tell\s+([\d.]+)/i);
+        const isAtM = info.match(/([\d.]+)\s+is at\s+([0-9a-f:]+)/i);
+        if (whoM || meta.arp_opcode === '1') {
+            headline = whoM ? `Who has ${whoM[1]}? Tell ${whoM[2]}` : 'ARP Request';
+            detail = 'Resolving IP address to MAC on LAN';
+            explanation = `Broadcast Layer-2 question asking which device owns ${whoM ? whoM[1] : 'an IP address'}.`;
+            badges.push({ text: 'WHO-HAS', cls: 'vx-feed-badge--warn' });
+            noiseKey = whoM ? `arpq|${whoM[1]}|${whoM[2]}` : null;
+        } else if (isAtM || meta.arp_opcode === '2') {
+            headline = isAtM ? `${isAtM[1]} is at ${isAtM[2]}` : 'ARP Reply';
+            detail = 'Announcing IP-to-MAC mapping';
+            explanation = `Device ${src} announced an IP-to-MAC ownership record. Unexpected unsolicited replies can indicate ARP spoofing.`;
+            badges.push({ text: 'IS-AT', cls: 'vx-feed-badge--ok' });
+        }
+        layers = ['L2 · Ethernet', 'L2.5 · ARP'];
+    } else if (bucket === 'ICMP') {
+        if (/echo \(ping\) request/i.test(info)) {
+            headline = `Ping request → ${dst}`;
+            detail = 'Testing host reachability';
+        } else if (/echo \(ping\) reply/i.test(info)) {
+            headline = `Ping reply ← ${src}`;
+            detail = 'Host responded as reachable';
+        } else {
+            headline = `ICMP · ${info}`;
+        }
+        layers = ['L2 · Link', 'L3 · IP', 'L3 · ICMP'];
+    } else if (bucket === 'TCP') {
+        const portM = info.match(/(\d+)\s*[→>]\s*(\d+)/);
+        const flagsM = info.match(/\[([^\]]+)\]/);
+        const flags = flagsM ? flagsM[1] : '';
+        const dstPort = portM ? portM[2] : '';
+        if (flags.includes('SYN') && !flags.includes('ACK')) {
+            headline = `Opening TCP connection to port ${dstPort || dst}`;
+            detail = 'Three-way handshake initiated (SYN)';
+            badges.push({ text: 'SYN', cls: '' });
+        } else if (flags.includes('SYN') && flags.includes('ACK')) {
+            headline = 'TCP connection accepted (SYN-ACK)';
+            detail = portM ? `Port ${portM[1]} → ${portM[2]}` : 'Handshake step 2/3';
+            badges.push({ text: 'SYN-ACK', cls: 'vx-feed-badge--ok' });
+        } else if (flags.includes('RST')) {
+            headline = 'TCP connection reset (RST)';
+            detail = 'Stream abruptly closed or port refused';
+            badges.push({ text: 'RST', cls: 'vx-feed-badge--danger' });
+        } else if (flags.includes('FIN')) {
+            headline = 'Closing TCP connection (FIN)';
+            detail = 'Graceful stream teardown';
+            badges.push({ text: 'FIN', cls: 'vx-feed-badge--warn' });
+        } else {
+            headline = portM ? `TCP stream · ${portM[1]} → ${portM[2]}` : 'TCP data / ACK';
+            detail = flags ? `Flags [${flags}] · ${len} B` : `${len} B segment`;
+            if (len <= 66) noiseKey = `tcpack|${src}|${dst}|${dstPort}`;
+        }
+        layers = ['L2 · Link', 'L3 · IP', 'L4 · TCP'];
+    } else if (bucket === 'UDP') {
+        const portM = info.match(/(\d+)\s*[→>]\s*(\d+)/);
+        headline = portM ? `UDP datagram · ${portM[1]} → ${portM[2]}` : 'UDP datagram';
+        detail = `${len} B connectionless payload`;
+        layers = ['L2 · Link', 'L3 · IP', 'L4 · UDP'];
+    }
+
+    if (!layers.length) layers = ['L2 · Frame', proto];
+    return { bucket, headline, detail, explanation, badges, noiseKey, layers, len };
+}
+
+function renderSparkline() {
+    const svg = document.getElementById('pktSparkline');
+    if (!svg) return;
+    const bins = appState.packetBurstBins;
+    const max = Math.max(4, ...bins);
+    const w = 260, h = 28, pad = 2;
+    const step = w / (bins.length - 1);
+    const pts = bins.map((v, i) => `${(i * step).toFixed(1)},${(h - pad - (v / max) * (h - pad * 2)).toFixed(1)}`);
+    const area = `M0,${h} L${pts.join(' L')} L${w},${h} Z`;
+    const line = `M${pts.join(' L')}`;
+    svg.innerHTML = `
+        <defs><linearGradient id="vxSparkGrad" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.34"/>
+            <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.02"/>
+        </linearGradient></defs>
+        <path d="${area}" fill="url(#vxSparkGrad)"></path>
+        <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"></path>
+    `;
+}
+
 function renderStatsBar() {
     const s = appState.liveStats;
     ['Total','DNS','HTTP','TLS','ARP','TCP','UDP','Creds'].forEach((k) => {
+        const el = document.getElementById(`st${k}`);
+        if (!el) return;
         const val = k === 'Total' ? s.total : k === 'Creds' ? s.creds : s[k];
-        document.getElementById(`st${k}`).textContent = Number(val || 0).toLocaleString();
+        el.textContent = Number(val || 0).toLocaleString();
     });
+    const now = Date.now();
+    appState.packetRecentTimes = appState.packetRecentTimes.filter((t) => now - t < 2000);
+    const rateEl = document.getElementById('stRate');
+    if (rateEl) rateEl.textContent = (appState.packetRecentTimes.length / 2).toFixed(0);
+    const avgEl = document.getElementById('stAvgLen');
+    if (avgEl) avgEl.textContent = s.total ? `${Math.round(appState.packetTotalBytes / s.total)} B` : '0 B';
+    const hostEl = document.getElementById('stHosts');
+    if (hostEl) hostEl.textContent = appState.packetUniqueHosts.size.toLocaleString();
+    const siteEl = document.getElementById('stWebsites');
+    if (siteEl) siteEl.textContent = appState.visitedWebsites.size.toLocaleString();
+    const byteEl = document.getElementById('stBytes');
+    if (byteEl) byteEl.textContent = formatBytes(appState.packetTotalBytes);
+    renderSparkline();
+
     const bar = document.getElementById('protoDistBar');
     if (!bar) return;
     if (!s.total) { bar.innerHTML = ''; return; }
-    const keys = ['DNS','HTTP','TLS','ARP','TCP','UDP','OTHER'];
+    const keys = ['DNS','HTTP','TLS','ARP','WIFI','EAPOL','TCP','UDP','OTHER'];
     const sum = keys.reduce((a, k) => a + (s[k] || 0), 0) || s.total;
     bar.innerHTML = keys.filter((k) => s[k] > 0).map((k) => `<div class="vx-proto-seg ${k}" style="width:${((s[k] / sum) * 100).toFixed(2)}%" title="${k}: ${s[k]}"></div>`).join('');
 }
+
+// Tick burst sparkline bin every 1s
+setInterval(() => {
+    if (appState.packetPaused) return;
+    appState.packetBurstBins.shift();
+    appState.packetBurstBins.push(0);
+    if (appState.currentView === 'mitm') {
+        renderSparkline();
+        const now = Date.now();
+        appState.packetRecentTimes = appState.packetRecentTimes.filter((t) => now - t < 2000);
+        const rateEl = document.getElementById('stRate');
+        if (rateEl) rateEl.textContent = (appState.packetRecentTimes.length / 2).toFixed(0);
+    }
+}, 1000);
+
+function schedulePacketViewRefresh() {
+    if (appState.packetRenderTimer) return;
+    appState.packetRenderTimer = setTimeout(() => {
+        appState.packetRenderTimer = null;
+        if (!appState.packetPaused) {
+            renderStatsBar();
+            updateCaptureDigest();
+            if (appState.packetViewMode === 'flow') renderFlowMap();
+            else if (appState.packetViewMode === 'web') renderWebTrafficView();
+            else if (appState.packetViewMode === 'feed' && appState.packetCollapseNoise) rebuildPacketFeed();
+        }
+    }, 200);
+}
+
+function getPacketWebInfo(pkt) {
+    if (pkt && pkt.web && typeof pkt.web === 'object') return pkt.web;
+    const m = (pkt && pkt.meta) || {};
+    const h = (pkt && pkt.http) || {};
+    const pUp = String((pkt && pkt.proto) || '').toUpperCase();
+    const info = String((pkt && pkt.info) || '');
+    const isHttp = (pUp.includes('HTTP') && !pUp.includes('TLS') && !pUp.includes('SSL')) || Boolean(h.method || h.host);
+    const isTlsSni = Boolean(m.tls_sni) || (pUp.includes('TLS') && /client hello/i.test(info));
+    const isDns = Boolean(m.dns_query) || pUp.includes('DNS');
+    const isBrowser = Boolean(isHttp || isTlsSni || isDns);
+    let kind = '';
+    if (pkt && pkt.credential) kind = 'login';
+    else if (isHttp) kind = 'http';
+    else if (isTlsSni) kind = 'https';
+    else if (isDns) kind = 'dns';
+    const website = h.host || m.tls_sni || m.dns_query || '';
+    const url = m.full_uri || (h.host ? `http://${h.host}${h.uri || '/'}` : (m.tls_sni ? `https://${m.tls_sni}/` : ''));
+    return {
+        is_browser: isBrowser, kind, website, url,
+        browser: '', method: h.method || '', status: m.http_status || '',
+        referer: m.referer || '', dns_answer: m.dns_answer || '',
+        is_login: Boolean(pkt && pkt.credential),
+    };
+}
+
 socket.on('bc_packet', (pkt) => {
     appState.packets.push(pkt);
     if (appState.packets.length > MAX_PACKETS) appState.packets.shift();
 
     const cat = getProtoBucket(pkt.proto);
-    // Preserve all credential hits and HTTP packets so busy traffic never evicts them from filter views
-    if (pkt.credential || cat === 'HTTP') {
+    const w = getPacketWebInfo(pkt);
+    // Preserve all credential hits, HTTP, browser/web, and EAPOL handshake packets so busy traffic never evicts them
+    if (pkt.credential || cat === 'HTTP' || cat === 'EAPOL' || w.is_browser) {
         appState.retainedPackets.set(String(pkt.num), pkt);
-        if (appState.retainedPackets.size > 600) {
+        if (appState.retainedPackets.size > 2500) {
             const firstNonCred = Array.from(appState.retainedPackets.entries()).find(([, p]) => !p.credential);
             if (firstNonCred) appState.retainedPackets.delete(firstNonCred[0]);
         }
     }
 
+    if (w.is_browser && w.website) {
+        const key = w.website.toLowerCase();
+        const prev = appState.visitedWebsites.get(key) || {
+            domain: w.website, count: 0, kind: w.kind || 'dns', lastUrl: w.url || '', hasLogin: false,
+        };
+        prev.count += 1;
+        if (w.is_login) { prev.hasLogin = true; prev.kind = 'login'; }
+        else if (!prev.hasLogin && (w.kind === 'http' || (w.kind === 'https' && prev.kind === 'dns'))) prev.kind = w.kind;
+        if (w.url) prev.lastUrl = w.url;
+        appState.visitedWebsites.set(key, prev);
+    }
+
     appState.liveStats.total += 1;
     appState.liveStats[cat] = (appState.liveStats[cat] || 0) + 1;
     if (pkt.credential) appState.liveStats.creds += 1;
-    renderStatsBar(); updateSidebarPulse();
-    if (packetMatchesFilter(pkt)) appendPacketRow(pkt);
+    appState.packetTotalBytes += parseInt(pkt.length, 10) || 0;
+    if (pkt.src) appState.packetUniqueHosts.add(pkt.src);
+    if (pkt.dst) appState.packetUniqueHosts.add(pkt.dst);
+    appState.packetRecentTimes.push(Date.now());
+    appState.packetBurstBins[appState.packetBurstBins.length - 1] += 1;
+
+    updateSidebarPulse();
+    if (!appState.packetPaused && packetMatchesFilter(pkt)) {
+        if (appState.packetViewMode === 'table') appendPacketRow(pkt);
+        else if (appState.packetViewMode === 'feed' && !appState.packetCollapseNoise) appendFeedCard(pkt, 1);
+    }
+    schedulePacketViewRefresh();
 });
 socket.on('bc_sniffer_stats', (d) => {
     const ps = d.proto_stats || {};
-    appState.liveStats = { total: d.packet_count || 0, DNS: ps.DNS || 0, HTTP: ps.HTTP || 0, TLS: ps.TLS || 0, ARP: ps.ARP || 0, TCP: ps.TCP || 0, UDP: ps.UDP || 0, OTHER: (ps.ICMP || 0) + (ps.DHCP || 0) + (ps.OTHER || 0), creds: d.credentials_count || 0 };
+    appState.liveStats = {
+        ...appState.liveStats,
+        total: d.packet_count || 0,
+        DNS: ps.DNS || 0, HTTP: ps.HTTP || 0, TLS: ps.TLS || 0, ARP: ps.ARP || 0,
+        TCP: ps.TCP || 0, UDP: ps.UDP || 0,
+        OTHER: (ps.ICMP || 0) + (ps.DHCP || 0) + (ps.OTHER || 0),
+        creds: d.credentials_count || 0,
+    };
     renderStatsBar();
 });
 function getPacketPool() {
-    if (appState.packetProtoFilter === 'HTTP' || appState.packetProtoFilter === 'CRED') {
+    if (appState.packetViewMode === 'web' || ['WEB', 'HTTP', 'CRED', 'EAPOL', 'DNS', 'TLS'].includes(appState.packetProtoFilter)) {
         const merged = new Map();
         appState.retainedPackets.forEach((p, k) => merged.set(k, p));
         appState.packets.forEach((p) => merged.set(String(p.num), p));
@@ -1112,51 +1489,412 @@ function getPacketPool() {
 }
 function packetMatchesFilter(pkt) {
     if (appState.packetProtoFilter !== 'ALL') {
-        if (appState.packetProtoFilter === 'CRED') {
+        if (appState.packetProtoFilter === 'WEB') {
+            if (!getPacketWebInfo(pkt).is_browser) return false;
+        } else if (appState.packetProtoFilter === 'CRED') {
             if (!pkt.credential) return false;
         } else if (appState.packetProtoFilter === 'HTTP') {
             const pUp = String(pkt.proto || '').toUpperCase();
             if (!((pUp.includes('HTTP') && !pUp.includes('TLS') && !pUp.includes('SSL')) || Boolean(pkt.http && (pkt.http.method || pkt.http.host)))) return false;
+        } else if (appState.packetProtoFilter === '802.11') {
+            if (getProtoBucket(pkt.proto) !== 'WIFI') return false;
+        } else if (appState.packetProtoFilter === 'EAPOL') {
+            if (getProtoBucket(pkt.proto) !== 'EAPOL') return false;
         } else if (!String(pkt.proto || '').toUpperCase().includes(appState.packetProtoFilter)) {
             return false;
         }
     }
     if (appState.packetSearch) {
-        const extraHttp = pkt.http ? `${pkt.http.host || ''} ${pkt.http.method || ''} ${pkt.http.uri || ''} ${pkt.http.body_preview_masked || ''}` : '';
-        if (!`${pkt.num} ${pkt.src} ${pkt.dst} ${pkt.proto} ${pkt.info} ${extraHttp}`.toLowerCase().includes(appState.packetSearch)) return false;
+        const m = pkt.meta || {};
+        const w = getPacketWebInfo(pkt);
+        const extra = `${w.website || ''} ${w.url || ''} ${w.browser || ''} ${m.dns_query || ''} ${m.dns_answer || ''} ${m.tls_sni || ''} ${m.wlan_ssid || ''} ${pkt.http ? `${pkt.http.host || ''} ${pkt.http.method || ''} ${pkt.http.uri || ''} ${pkt.http.body_preview_masked || ''}` : ''}`;
+        if (!`${pkt.num} ${pkt.src} ${pkt.dst} ${pkt.proto} ${pkt.info} ${extra}`.toLowerCase().includes(appState.packetSearch)) return false;
     }
     return true;
 }
+
+function setPacketViewMode(mode) {
+    appState.packetViewMode = mode;
+    ['feed', 'web', 'flow', 'table'].forEach((m) => {
+        const btn = document.getElementById(`viewMode${m.charAt(0).toUpperCase() + m.slice(1)}`);
+        if (btn) {
+            btn.classList.toggle('active', m === mode);
+            btn.setAttribute('aria-selected', String(m === mode));
+        }
+    });
+    const feedEl = document.getElementById('packetFeed');
+    const webEl  = document.getElementById('packetWebWrap');
+    const flowEl = document.getElementById('packetFlowMap');
+    const tblEl  = document.getElementById('packetTableWrap');
+    if (feedEl) feedEl.style.display = mode === 'feed' ? 'flex' : 'none';
+    if (webEl)  webEl.style.display  = mode === 'web'  ? 'flex' : 'none';
+    if (flowEl) flowEl.style.display = mode === 'flow' ? 'block' : 'none';
+    if (tblEl)  tblEl.style.display  = mode === 'table' ? 'block' : 'none';
+    const grpBtn = document.getElementById('btnPacketCollapse');
+    if (grpBtn) grpBtn.style.display = mode === 'feed' ? 'inline-flex' : 'none';
+    rebuildActivePacketView();
+}
+
+function renderWebTrafficView() {
+    const sitesBar = document.getElementById('webSitesBar');
+    const feed = document.getElementById('packetWebFeed');
+    const caption = document.getElementById('streamViewCaption');
+    if (!sitesBar || !feed) return;
+
+    // 1. Visited Websites Strip
+    const sites = Array.from(appState.visitedWebsites.values())
+        .sort((a, b) => (b.hasLogin - a.hasLogin) || (b.count - a.count));
+    if (sites.length) {
+        sitesBar.innerHTML = `<span class="vx-web-sites-label">Visited Websites (${sites.length})</span>` +
+            sites.slice(0, 40).map((s) => `
+                <button type="button" class="vx-site-chip is-${s.kind || 'dns'}" data-site="${escapeHtml(s.domain)}" title="${escapeHtml(s.lastUrl || s.domain)} — click to filter">
+                    <span>${s.hasLogin ? '⚑ ' : ''}${escapeHtml(s.domain)}</span>
+                    <span class="vx-site-chip__n">${s.count}</span>
+                </button>`).join('');
+        sitesBar.querySelectorAll('[data-site]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const dom = btn.getAttribute('data-site') || '';
+                const inp = document.getElementById('pktSearchInput');
+                if (inp) inp.value = dom;
+                appState.packetSearch = dom.toLowerCase();
+                renderWebTrafficView();
+            });
+        });
+    } else {
+        sitesBar.innerHTML = '<span class="vx-web-sites-label">Visited Websites</span><span class="vx-label-muted">Waiting for HTTP, HTTPS (SNI), or DNS browser activity…</span>';
+    }
+
+    // 2. Browser-Only Cards (HTTP URLs, HTTPS SNI websites, DNS lookups, Login Alerts)
+    const list = getPacketPool().filter((p) => getPacketWebInfo(p).is_browser && packetMatchesFilter(p));
+    if (caption) caption.textContent = `${list.length} browser/web events · ${sites.length} site(s)`;
+    if (!list.length) {
+        feed.innerHTML = '<div class="vx-empty">No browser/web requests match yet. Browse a site or click the <strong>Browser / Web</strong> filter preset on Live Stream.</div>';
+        return;
+    }
+
+    const kindMeta = {
+        login: { label: 'LOGIN / AUTH DETECTED', cls: 'vx-feed-badge--danger' },
+        http:  { label: 'HTTP', cls: 'vx-feed-badge--ok' },
+        https: { label: 'HTTPS / TLS', cls: 'vx-feed-badge--method' },
+        dns:   { label: 'DNS REQUEST', cls: '' },
+    };
+    feed.innerHTML = list.slice(-260).reverse().map((pkt) => {
+        const w = getPacketWebInfo(pkt);
+        const k = w.is_login ? 'login' : (w.kind || 'dns');
+        const km = kindMeta[k] || kindMeta.dns;
+        const siteTitle = w.website || pkt.dst || 'Unknown host';
+        const selCls = String(appState.inspectedPacketNum) === String(pkt.num) ? 'selected' : '';
+        const urlBlock = w.url
+            ? `<div class="vx-web-url"><span>${escapeHtml(w.url)}</span><button type="button" class="vx-chip" data-copy-url="${escapeHtml(w.url)}" onclick="event.stopPropagation()">Copy URL</button></div>`
+            : '';
+        const methodPill = w.method ? `<span class="vx-feed-badge vx-feed-badge--method">${escapeHtml(w.method)}</span>` : '';
+        const statusPill = w.status ? `<span class="vx-feed-badge ${Number(w.status) >= 400 ? 'vx-feed-badge--warn' : 'vx-feed-badge--ok'}">${escapeHtml(w.status)}</span>` : '';
+        const browserTag = w.browser ? `<span>Browser: <strong>${escapeHtml(w.browser)}</strong></span>` : '';
+        const dnsAnsTag = w.dns_answer ? `<span>→ <strong>${escapeHtml(w.dns_answer)}</strong></span>` : '';
+        const refTag = w.referer ? `<span title="${escapeHtml(w.referer)}">Ref: ${escapeHtml(w.referer.slice(0, 48))}</span>` : '';
+        const expFields = (pkt.exposed_fields || []).slice(0, 4).map((f) => `<span class="vx-feed-badge vx-feed-badge--danger">${escapeHtml(f.name)}=${escapeHtml(f.masked || '***')}</span>`).join('');
+        return `
+            <div class="vx-web-card is-${k} ${selCls}" data-num="${escapeHtml(pkt.num)}">
+                <div class="vx-web-card__top">
+                    <span class="vx-feed-badge ${km.cls}">${km.label}</span>
+                    ${methodPill}${statusPill}
+                    <span class="vx-web-site">${escapeHtml(siteTitle)}</span>
+                    ${expFields}
+                    <span class="vx-mono" style="margin-left:auto;font-size:0.65rem;color:var(--text-3);">#${escapeHtml(pkt.num)} · ${escapeHtml(pkt.time)}s</span>
+                </div>
+                ${urlBlock}
+                <div class="vx-web-card__meta">
+                    <span>${escapeHtml(pkt.src || '—')} → ${escapeHtml(pkt.dst || '—')}</span>
+                    ${dnsAnsTag}
+                    ${browserTag}
+                    ${refTag}
+                    <span>${escapeHtml(pkt.length || 0)} B</span>
+                </div>
+            </div>`;
+    }).join('');
+
+    feed.querySelectorAll('.vx-web-card').forEach((card) => {
+        const n = card.getAttribute('data-num');
+        card.addEventListener('click', () => inspectPacket(n));
+        card.addEventListener('dblclick', () => { inspectPacket(n); openDeepPacketModal('dissect'); });
+    });
+    feed.querySelectorAll('[data-copy-url]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            navigator.clipboard.writeText(btn.getAttribute('data-copy-url') || '');
+            showToast('Copied URL', 'Website address copied to clipboard', 'success', 1600);
+        });
+    });
+}
+function togglePacketCollapse() {
+    appState.packetCollapseNoise = !appState.packetCollapseNoise;
+    document.getElementById('btnPacketCollapse')?.classList.toggle('active', appState.packetCollapseNoise);
+    rebuildActivePacketView();
+}
+function togglePacketPause() {
+    appState.packetPaused = !appState.packetPaused;
+    const btn = document.getElementById('btnPacketPause');
+    if (btn) {
+        btn.classList.toggle('active', appState.packetPaused);
+        btn.textContent = appState.packetPaused ? 'Resume' : 'Pause';
+    }
+    if (!appState.packetPaused) rebuildActivePacketView();
+}
+
+function appendFeedCard(pkt, groupCount = 1) {
+    const feed = document.getElementById('packetFeed'); if (!feed) return;
+    feed.querySelector('.vx-empty')?.remove();
+    const d = decodePacketHuman(pkt);
+    const iconKey = pkt.credential ? 'CRED' : d.bucket;
+    const lenPct = Math.min(100, Math.max(8, Math.round((d.len / 1500) * 100)));
+    const card = document.createElement('div');
+    card.className = `vx-feed-card ${pkt.credential ? 'cred-hit' : ''} ${String(appState.inspectedPacketNum) === String(pkt.num) ? 'selected' : ''}`;
+    card.dataset.proto = d.bucket;
+    card.dataset.num = pkt.num;
+    card.onclick = () => inspectPacket(pkt.num);
+    card.ondblclick = () => { inspectPacket(pkt.num); openDeepPacketModal('dissect'); };
+    const badgesHtml = d.badges.map((b) => `<span class="vx-feed-badge ${b.cls}">${escapeHtml(b.text)}</span>`).join('');
+    card.innerHTML = `
+        <div class="vx-feed-icon">${PROTO_ICONS[iconKey] || PROTO_ICONS.OTHER}</div>
+        <div class="vx-feed-main">
+            <div class="vx-feed-top">
+                <span class="vx-feed-badge">${escapeHtml(pkt.proto || d.bucket)}</span>
+                ${badgesHtml}
+                <span class="vx-feed-headline" title="${escapeHtml(d.headline)}">${escapeHtml(d.headline)}</span>
+                ${groupCount > 1 ? `<span class="vx-count-pill" title="Collapsed ${groupCount} repetitive frames">×${groupCount}</span>` : ''}
+            </div>
+            <div class="vx-feed-sub">
+                <span class="vx-feed-route">
+                    <span class="vx-feed-host" title="${escapeHtml(pkt.src)}">${escapeHtml(pkt.src || '—')}</span>
+                    <span class="vx-feed-arrow">→</span>
+                    <span class="vx-feed-host" title="${escapeHtml(pkt.dst)}">${escapeHtml(pkt.dst || '—')}</span>
+                </span>
+                ${d.detail ? `<span class="vx-feed-detail">· ${escapeHtml(d.detail)}</span>` : ''}
+            </div>
+        </div>
+        <div class="vx-feed-right">
+            <div class="vx-feed-meta-row"><span>#${escapeHtml(pkt.num)}</span><span>·</span><span>${escapeHtml(pkt.time)}s</span></div>
+            <div class="vx-len-meter" title="${d.len} bytes">
+                <span class="vx-len-track"><span class="vx-len-fill" style="width:${lenPct}%"></span></span>
+                <span>${d.len} B</span>
+            </div>
+        </div>
+    `;
+    feed.appendChild(card);
+    while (feed.children.length > 400) feed.removeChild(feed.firstChild);
+    if (appState.autoScrollPackets) feed.scrollTop = feed.scrollHeight;
+}
+
+function rebuildPacketFeed() {
+    const feed = document.getElementById('packetFeed'); if (!feed) return;
+    feed.innerHTML = '';
+    const filtered = getPacketPool().filter(packetMatchesFilter);
+    const caption = document.getElementById('streamViewCaption');
+    if (!filtered.length) {
+        feed.innerHTML = '<div class="vx-empty">No packets match current filter.</div>';
+        if (caption) caption.textContent = '0 frames displayed';
+        return;
+    }
+    let items;
+    if (appState.packetCollapseNoise) {
+        items = [];
+        for (const pkt of filtered) {
+            const d = decodePacketHuman(pkt);
+            const prev = items[items.length - 1];
+            if (d.noiseKey && prev && prev.noiseKey === d.noiseKey && !pkt.credential) {
+                prev.count += 1;
+                prev.pkt = pkt;
+            } else {
+                items.push({ pkt, count: 1, noiseKey: d.noiseKey });
+            }
+        }
+        const sliced = items.slice(-400);
+        sliced.forEach((it) => appendFeedCard(it.pkt, it.count));
+        if (caption) caption.textContent = `${filtered.length} frames → ${items.length} readable events`;
+    } else {
+        const sliced = filtered.slice(-400);
+        sliced.forEach((pkt) => appendFeedCard(pkt, 1));
+        if (caption) caption.textContent = `${sliced.length} of ${filtered.length} frames`;
+    }
+}
+
+function renderFlowMap() {
+    const svg = document.getElementById('flowTopologySvg');
+    const convList = document.getElementById('flowConvList');
+    const convCount = document.getElementById('flowConvCount');
+    const caption = document.getElementById('streamViewCaption');
+    if (!svg || !convList) return;
+
+    const filtered = getPacketPool().filter(packetMatchesFilter);
+    if (caption) caption.textContent = `${filtered.length} frames mapped`;
+    if (!filtered.length) {
+        svg.innerHTML = '<text x="320" y="190" text-anchor="middle" fill="var(--text-3)" font-size="13" font-family="var(--font-mono)">No traffic to visualize yet</text>';
+        convList.innerHTML = '<div class="vx-empty">Waiting for packets to map conversations…</div>';
+        if (convCount) convCount.textContent = '0 pairs';
+        return;
+    }
+
+    const hostWeight = new Map();
+    const pairMap = new Map();
+    for (const pkt of filtered) {
+        const isNoTa = !pkt.src && /acknowledgement|clear-to-send|ack|cts/i.test(pkt.info || '');
+        const a = pkt.src || (isNoTa ? 'Radio ACK/CTS' : '(broadcast)');
+        const b = pkt.dst || '(broadcast)';
+        const bytes = parseInt(pkt.length, 10) || 0;
+        const bucket = getProtoBucket(pkt.proto);
+        hostWeight.set(a, (hostWeight.get(a) || 0) + 1);
+        hostWeight.set(b, (hostWeight.get(b) || 0) + 1);
+        const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+        let p = pairMap.get(key);
+        if (!p) {
+            p = { a: a < b ? a : b, b: a < b ? b : a, count: 0, bytes: 0, protos: {} };
+            pairMap.set(key, p);
+        }
+        p.count += 1;
+        p.bytes += bytes;
+        p.protos[bucket] = (p.protos[bucket] || 0) + 1;
+    }
+
+    const pairs = Array.from(pairMap.values()).sort((x, y) => y.count - x.count);
+    const maxPair = pairs[0]?.count || 1;
+    if (convCount) convCount.textContent = `${pairs.length} pairs`;
+
+    // Top 10 talkers arranged around an ellipse
+    const topHosts = Array.from(hostWeight.entries()).sort((x, y) => y[1] - x[1]).slice(0, 10).map(([h]) => h);
+    const hostPos = new Map();
+    const cx = 320, cy = 190, rx = 225, ry = 132;
+    topHosts.forEach((h, idx) => {
+        const ang = (idx / Math.max(1, topHosts.length)) * Math.PI * 2 - Math.PI / 2;
+        hostPos.set(h, { x: cx + Math.cos(ang) * rx, y: cy + Math.sin(ang) * ry, w: hostWeight.get(h) || 1 });
+    });
+    const maxHostW = Math.max(1, ...topHosts.map((h) => hostWeight.get(h) || 1));
+
+    const dominantProto = (p) => Object.entries(p.protos).sort((x, y) => y[1] - x[1])[0]?.[0] || 'OTHER';
+    const shortHost = (h) => h.length > 18 ? `${h.slice(0, 16)}…` : h;
+
+    let edgesSvg = '';
+    pairs.slice(0, 22).forEach((p) => {
+        const pa = hostPos.get(p.a), pb = hostPos.get(p.b);
+        if (!pa || !pb) return;
+        const dom = dominantProto(p);
+        const col = PROTO_HEX[dom] || 'var(--accent)';
+        const sw = (1.2 + (p.count / maxPair) * 4.5).toFixed(2);
+        const op = (0.35 + (p.count / maxPair) * 0.6).toFixed(2);
+        // Slight quadratic curve toward center for clean separation
+        const mx = (pa.x + pb.x) / 2 + (cx - (pa.x + pb.x) / 2) * 0.18;
+        const my = (pa.y + pb.y) / 2 + (cy - (pa.y + pb.y) / 2) * 0.18;
+        edgesSvg += `<path class="vx-topo-edge" data-host="${escapeHtml(p.a)}" d="M${pa.x.toFixed(1)},${pa.y.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${pb.x.toFixed(1)},${pb.y.toFixed(1)}" stroke="${col}" stroke-width="${sw}" fill="none" opacity="${op}"><title>${escapeHtml(p.a)} ⇄ ${escapeHtml(p.b)} · ${p.count} pkts (${formatBytes(p.bytes)})</title></path>`;
+    });
+
+    let nodesSvg = '';
+    topHosts.forEach((h) => {
+        const pos = hostPos.get(h);
+        const r = 10 + (pos.w / maxHostW) * 10;
+        const isBroadcast = /broadcast|ff:ff:ff|multicast/i.test(h);
+        const fill = isBroadcast ? 'var(--warn-soft)' : 'var(--bg-elevated)';
+        const stroke = isBroadcast ? 'var(--warn)' : 'var(--accent)';
+        const ly = pos.y < cy ? pos.y - r - 8 : pos.y + r + 14;
+        nodesSvg += `
+            <g class="vx-topo-node" data-host="${escapeHtml(h)}">
+                <title>${escapeHtml(h)} (${pos.w} packets) — click to filter</title>
+                <circle class="node-ring" cx="${pos.x.toFixed(1)}" cy="${pos.y.toFixed(1)}" r="${r.toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+                <text x="${pos.x.toFixed(1)}" y="${(pos.y + 3).toFixed(1)}" text-anchor="middle" fill="var(--text-1)" font-size="8.5" font-weight="700" font-family="var(--font-mono)">${pos.w}</text>
+                <text x="${pos.x.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" fill="var(--text-2)" font-size="10" font-family="var(--font-mono)">${escapeHtml(shortHost(h))}</text>
+            </g>`;
+    });
+    svg.innerHTML = edgesSvg + nodesSvg;
+    svg.querySelectorAll('[data-host]').forEach((el) => {
+        el.addEventListener('click', () => filterByHost(el.getAttribute('data-host') || ''));
+    });
+
+    convList.innerHTML = pairs.slice(0, 14).map((p) => {
+        const dom = dominantProto(p);
+        const col = PROTO_HEX[dom] || 'var(--accent)';
+        const pct = Math.max(6, Math.round((p.count / maxPair) * 100));
+        const pBadges = Object.keys(p.protos).slice(0, 3).map((k) => `<span class="vx-feed-badge">${escapeHtml(k)}</span>`).join('');
+        return `
+            <div class="vx-conv-item" data-host="${escapeHtml(p.a)}">
+                <div class="vx-conv-pair">
+                    <span class="hosts" title="${escapeHtml(p.a)} ⇄ ${escapeHtml(p.b)}">${escapeHtml(shortHost(p.a))} ⇄ ${escapeHtml(shortHost(p.b))}</span>
+                    <span style="color:var(--text-3);flex-shrink:0;">${p.count} pkts</span>
+                </div>
+                <div class="vx-conv-bar"><div class="vx-conv-bar__fill" style="width:${pct}%;background:${col}"></div></div>
+                <div class="vx-conv-meta">
+                    <div class="vx-conv-protos">${pBadges}</div>
+                    <span>${formatBytes(p.bytes)}</span>
+                </div>
+            </div>`;
+    }).join('');
+    convList.querySelectorAll('[data-host]').forEach((el) => {
+        el.addEventListener('click', () => filterByHost(el.getAttribute('data-host') || ''));
+    });
+}
+
+function filterByHost(host) {
+    const inp = document.getElementById('pktSearchInput');
+    if (inp) inp.value = host;
+    appState.packetSearch = String(host || '').toLowerCase();
+    setPacketViewMode('feed');
+    showToast('Filtered by Host', `Showing frames matching ${host}`, 'info', 2000);
+}
+
 function appendPacketRow(pkt) {
     const body = document.getElementById('packetBody'); if (!body) return;
     body.querySelector('.vx-empty')?.remove();
+    const d = decodePacketHuman(pkt);
     const row = document.createElement('div');
     row.className = `vx-pkt-row ${pkt.credential ? 'cred-hit' : ''} ${String(appState.inspectedPacketNum) === String(pkt.num) ? 'selected' : ''}`;
-    row.dataset.proto = getProtoBucket(pkt.proto);
+    row.dataset.proto = d.bucket;
     row.dataset.num = pkt.num;
     row.onclick = () => inspectPacket(pkt.num);
-    const infoDisplay = pkt.http && pkt.http.method ? `${pkt.http.method} ${pkt.http.host || ''}${pkt.http.uri || ''}` : pkt.info;
-    row.innerHTML = `<span class="num">${escapeHtml(pkt.num)}</span><span class="time">${escapeHtml(pkt.time)}</span><span title="${escapeHtml(pkt.src)}">${escapeHtml(pkt.src)}</span><span title="${escapeHtml(pkt.dst)}">${escapeHtml(pkt.dst)}</span><span class="proto">${escapeHtml(pkt.proto)}</span><span>${escapeHtml(pkt.length)}</span><span title="${escapeHtml(infoDisplay)}">${pkt.credential ? '⚑ ' : ''}${escapeHtml(infoDisplay)}</span>`;
+    row.ondblclick = () => { inspectPacket(pkt.num); openDeepPacketModal('dissect'); };
+    const infoDisplay = d.headline || pkt.info;
+    row.innerHTML = `<span class="num">${escapeHtml(pkt.num)}</span><span class="time">${escapeHtml(pkt.time)}</span><span title="${escapeHtml(pkt.src)}">${escapeHtml(pkt.src)}</span><span title="${escapeHtml(pkt.dst)}">${escapeHtml(pkt.dst)}</span><span class="proto">${escapeHtml(pkt.proto)}</span><span>${escapeHtml(pkt.length)}</span><span title="${escapeHtml(pkt.info)}">${pkt.credential ? '⚑ ' : ''}${escapeHtml(infoDisplay)}</span>`;
     body.appendChild(row);
     while (body.children.length > MAX_DOM_PACKETS) body.removeChild(body.firstChild);
     if (appState.autoScrollPackets) body.scrollTop = body.scrollHeight;
 }
 function rebuildPacketTable() {
     const body = document.getElementById('packetBody'); if (!body) return; body.innerHTML = '';
-    const list = getPacketPool().filter(packetMatchesFilter).slice(-MAX_DOM_PACKETS);
+    const filtered = getPacketPool().filter(packetMatchesFilter);
+    const list = filtered.slice(-MAX_DOM_PACKETS);
+    const caption = document.getElementById('streamViewCaption');
+    if (caption) caption.textContent = `${list.length} of ${filtered.length} frames`;
     if (!list.length) { body.innerHTML = '<div class="vx-empty">No packets match current filter.</div>'; return; }
     list.forEach(appendPacketRow);
 }
-function setPacketProtoFilter(proto, btnEl) { appState.packetProtoFilter = proto; document.querySelectorAll('.vx-filter-pill').forEach((b) => b.classList.remove('active')); btnEl?.classList.add('active'); rebuildPacketTable(); }
-function onPacketSearchChange() { appState.packetSearch = (document.getElementById('pktSearchInput')?.value || '').trim().toLowerCase(); rebuildPacketTable(); }
+function rebuildActivePacketView() {
+    if (appState.packetViewMode === 'web') renderWebTrafficView();
+    else if (appState.packetViewMode === 'flow') renderFlowMap();
+    else if (appState.packetViewMode === 'table') rebuildPacketTable();
+    else rebuildPacketFeed();
+}
+function setPacketProtoFilter(proto, btnEl) { appState.packetProtoFilter = proto; document.querySelectorAll('.vx-filter-pill').forEach((b) => b.classList.remove('active')); btnEl?.classList.add('active'); rebuildActivePacketView(); }
+function onPacketSearchChange() { appState.packetSearch = (document.getElementById('pktSearchInput')?.value || '').trim().toLowerCase(); rebuildActivePacketView(); }
 function togglePacketAutoScroll() { appState.autoScrollPackets = !appState.autoScrollPackets; document.getElementById('btnPacketScroll')?.classList.toggle('active', appState.autoScrollPackets); }
 function clearPacketView() {
     appState.packets = [];
     appState.retainedPackets = new Map();
-    appState.liveStats = { total:0,DNS:0,HTTP:0,TLS:0,ARP:0,TCP:0,UDP:0,OTHER:0,creds:0 };
+    appState.liveStats = { total:0,DNS:0,HTTP:0,TLS:0,ARP:0,WIFI:0,EAPOL:0,ICMP:0,TCP:0,UDP:0,OTHER:0,creds:0 };
+    appState.packetBurstBins = new Array(28).fill(0);
+    appState.packetTotalBytes = 0;
+    appState.packetUniqueHosts = new Set();
+    appState.visitedWebsites = new Map();
+    appState.packetRecentTimes = [];
     renderStatsBar();
+    updateCaptureDigest();
     closePacketInspector();
-    document.getElementById('packetBody').innerHTML = '<div class="vx-empty">Start a live stream or replay a workspace capture.</div>';
+    const feed = document.getElementById('packetFeed');
+    if (feed) feed.innerHTML = '<div class="vx-empty">Start a live stream or replay a workspace capture to see a human-readable packet story.</div>';
+    const webFeed = document.getElementById('packetWebFeed');
+    if (webFeed) webFeed.innerHTML = '<div class="vx-empty">Browser-only mode filters out raw TCP/UDP/ARP/802.11 noise and highlights visited websites, HTTP URLs, DNS lookups, and login attempts.</div>';
+    const sitesBar = document.getElementById('webSitesBar');
+    if (sitesBar) sitesBar.innerHTML = '<span class="vx-web-sites-label">Visited Websites</span><span class="vx-label-muted">Waiting for HTTP, HTTPS (SNI), or DNS browser activity…</span>';
+    const body = document.getElementById('packetBody');
+    if (body) body.innerHTML = '<div class="vx-empty">Start a live stream or replay a workspace capture.</div>';
+    const caption = document.getElementById('streamViewCaption');
+    if (caption) caption.textContent = '0 frames displayed';
+    if (appState.packetViewMode === 'flow') renderFlowMap();
 }
 function exportStreamJson() { if (!appState.packets.length) return; const b = new Blob([JSON.stringify(appState.packets, null, 2)], { type: 'application/json' }); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = `vortex_stream_${Date.now()}.json`; a.click(); URL.revokeObjectURL(u); }
 function findPacketByNum(pktNum) {
@@ -1215,20 +1953,48 @@ function toggleInspectorReveal() {
 }
 function inspectPacket(pktNum) {
     const pkt = findPacketByNum(pktNum); if (!pkt) return;
+    const d = decodePacketHuman(pkt);
     appState.inspectedPacketNum = pktNum;
     appState.inspectorRevealSecrets = false;
     window._v2InspectedPkt = pkt;
-    document.querySelectorAll('.vx-pkt-row').forEach((r) => r.classList.toggle('selected', r.dataset.num === String(pktNum)));
+    document.querySelectorAll('.vx-pkt-row, .vx-feed-card').forEach((r) => r.classList.toggle('selected', r.dataset.num === String(pktNum)));
     document.getElementById('inspProtoTag').textContent = pkt.proto || 'FRAME';
     document.getElementById('inspPktNum').textContent = pkt.num;
-    document.getElementById('inspTimestamp').textContent = `Timestamp ${pkt.time}s`;
+    document.getElementById('inspTimestamp').textContent = `Timestamp ${pkt.time}s · ${d.len} bytes`;
     document.getElementById('inspSrcVal').textContent = pkt.src || '—';
     document.getElementById('inspDstVal').textContent = pkt.dst || '—';
     document.getElementById('inspLenVal').textContent = `${pkt.length || 0} B`;
     document.getElementById('inspInfoVal').textContent = pkt.info || '—';
+
+    const sBox = document.getElementById('inspStoryBox');
+    const sTitle = document.getElementById('inspStoryTitle');
+    const sDesc = document.getElementById('inspStoryDesc');
+    if (sBox && sTitle && sDesc) {
+        sBox.classList.toggle('is-cred', Boolean(pkt.credential));
+        sTitle.textContent = d.headline;
+        sDesc.textContent = d.explanation;
+    }
+    const layersEl = document.getElementById('inspLayers');
+    if (layersEl) {
+        layersEl.innerHTML = d.layers.map((ly, i) => {
+            const parts = ly.split(' · ');
+            const chip = parts.length === 2
+                ? `<span class="vx-layer-chip"><strong>${escapeHtml(parts[0])}</strong> ${escapeHtml(parts[1])}</span>`
+                : `<span class="vx-layer-chip"><strong>${escapeHtml(ly)}</strong></span>`;
+            return i === 0 ? chip : `<span class="vx-layer-sep">›</span>${chip}`;
+        }).join('');
+    }
     renderInspectorHttpSection(pkt);
     document.getElementById('packetInspector').style.display = 'block';
     document.getElementById('streamSplit').classList.add('has-inspector');
+}
+function stepInspectedPacket(delta) {
+    const pool = getPacketPool().filter(packetMatchesFilter);
+    if (!pool.length) return;
+    const idx = pool.findIndex((p) => String(p.num) === String(appState.inspectedPacketNum));
+    if (idx === -1) return;
+    const nextIdx = Math.max(0, Math.min(pool.length - 1, idx + delta));
+    inspectPacket(pool[nextIdx].num);
 }
 async function flagInspectedPacketInReport() {
     const pkt = window._v2InspectedPkt; if (!pkt) return;
@@ -1248,10 +2014,386 @@ async function flagInspectedPacketInReport() {
         showToast('Flag Failed', err.message, 'error');
     }
 }
-function closePacketInspector() { appState.inspectedPacketNum = null; document.getElementById('packetInspector').style.display = 'none'; document.getElementById('streamSplit').classList.remove('has-inspector'); document.querySelectorAll('.vx-pkt-row').forEach((r) => r.classList.remove('selected')); }
+function closePacketInspector() { appState.inspectedPacketNum = null; document.getElementById('packetInspector').style.display = 'none'; document.getElementById('streamSplit').classList.remove('has-inspector'); document.querySelectorAll('.vx-pkt-row, .vx-feed-card').forEach((r) => r.classList.remove('selected')); }
 function filterByInspected(field) { const p = window._v2InspectedPkt; if (!p) return; document.getElementById('pktSearchInput').value = String((field === 'src' ? p.src : p.dst) || '').split(':')[0]; onPacketSearchChange(); }
 function targetInspected(field) { const p = window._v2InspectedPkt; if (!p) return; addTargetIp(String((field === 'src' ? p.src : p.dst) || '').split(':')[0]); }
 function copyInspectedPacket() { const p = window._v2InspectedPkt; if (!p) return; navigator.clipboard.writeText(JSON.stringify(p, null, 2)); showToast('Copied Frame', `Packet #${p.num}`, 'success', 1600); }
+
+// ─── Capture Digest Ribbon & Vault Quick Peek ────────────────────────
+function updateCaptureDigest() {
+    const el = document.getElementById('mitmCaptureDigest');
+    if (!el) return;
+    if (!appState.packets.length || !appState.activePcapFile) {
+        el.style.display = 'none';
+        return;
+    }
+    const baseName = appState.activePcapFile.split('/').pop();
+    const ssids = [];
+    const seen = new Set();
+    for (const p of appState.packets) {
+        const s = p.meta && p.meta.wlan_ssid;
+        if (s && !seen.has(s) && ssids.length < 5) { seen.add(s); ssids.push(s); }
+    }
+    const firstNum = appState.packets[0]?.num || 1;
+    el.style.display = 'flex';
+    el.innerHTML = `
+        <span class="vx-capture-digest__name">${escapeHtml(baseName)}</span>
+        <span>${appState.liveStats.total.toLocaleString()} frames · ${appState.packetUniqueHosts.size} hosts</span>
+        ${ssids.map((s) => `<span class="vx-capture-digest__ssid">SSID: ${escapeHtml(s)}</span>`).join('')}
+        <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs" style="margin-left:auto;" onclick="inspectPacket('${escapeHtml(firstNum)}');openDeepPacketModal('dissect')">Inspect Frame #${escapeHtml(firstNum)}</button>
+    `;
+}
+
+async function peekVaultFile(idx) {
+    const f = (window._v2VaultFiles || [])[idx];
+    if (!f) return;
+    const bd = document.getElementById('capPeekBackdrop');
+    const title = document.getElementById('capPeekTitle');
+    const body = document.getElementById('capPeekBody');
+    if (!bd || !body) return;
+    title.textContent = f.name;
+    body.innerHTML = '<div class="vx-empty">Scanning capture metadata via TShark…</div>';
+    bd.classList.add('open');
+    bd.setAttribute('aria-hidden', 'false');
+    try {
+        const res = await fetch(`/api/v2/captures/peek?source=${encodeURIComponent(f.file)}`);
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.error || `HTTP ${res.status}`);
+        const maxP = d.protocols?.[0]?.count || 1;
+        const protosHtml = (d.protocols || []).map((p) => `
+            <div class="vx-peek-proto-row">
+                <span>${escapeHtml(p.name)}</span>
+                <div class="vx-peek-proto-bar"><span style="width:${Math.max(4, Math.round((p.count / maxP) * 100))}%"></span></div>
+                <span style="text-align:right;color:var(--text-3);">${p.count}</span>
+            </div>`).join('');
+        const ssidsHtml = (d.ssids || []).length
+            ? `<div style="margin-top:12px;"><span class="vx-label" style="display:block;margin-bottom:5px;">Observed Wi-Fi SSIDs</span><div class="vx-chip-row">${d.ssids.map((s) => `<span class="vx-pill vx-pill--accent">${escapeHtml(s)}</span>`).join('')}</div></div>`
+            : '';
+        body.innerHTML = `
+            <div class="vx-peek-stats">
+                <div class="vx-peek-stat"><span class="vx-peek-stat__k">Frames</span><span class="vx-peek-stat__v">${d.sampled_frames}${d.capped ? '+' : ''}</span></div>
+                <div class="vx-peek-stat"><span class="vx-peek-stat__k">Duration</span><span class="vx-peek-stat__v">${d.duration_sec}s</span></div>
+                <div class="vx-peek-stat"><span class="vx-peek-stat__k">Size</span><span class="vx-peek-stat__v">${formatBytes(d.size_bytes)}</span></div>
+            </div>
+            <div><span class="vx-label" style="display:block;margin-bottom:7px;">Top Protocols</span>${protosHtml || '<div class="vx-label-muted">No frames decoded.</div>'}</div>
+            ${ssidsHtml}
+            <div class="vx-btn-group" style="margin-top:16px;justify-content:flex-end;">
+                <button type="button" class="vx-btn vx-btn--ghost vx-btn--sm" onclick="closeCapturePeekModal();loadVaultIntoCracker(${idx})">Send to Cracker</button>
+                <button type="button" class="vx-btn vx-btn--primary vx-btn--sm" id="btnPeekReplay">Open in Dissector →</button>
+            </div>`;
+        document.getElementById('btnPeekReplay')?.addEventListener('click', () => {
+            closeCapturePeekModal();
+            replayVaultFile(f.file);
+        });
+    } catch (err) {
+        body.innerHTML = `<div class="vx-empty">Could not inspect capture: ${escapeHtml(err.message)}</div>`;
+    }
+}
+function closeCapturePeekModal() {
+    const bd = document.getElementById('capPeekBackdrop');
+    if (bd) { bd.classList.remove('open'); bd.setAttribute('aria-hidden', 'true'); }
+}
+
+// ─── Deep Packet Content Inspector Modal ─────────────────────────────
+function switchDeepTab(tab) {
+    appState.deepTab = tab;
+    document.querySelectorAll('.vx-deep-tab').forEach((b) => b.classList.toggle('active', b.dataset.dtab === tab));
+    const map = { dissect: 'deepPanelDissect', strings: 'deepPanelStrings', conv: 'deepPanelConv', raw: 'deepPanelRaw' };
+    Object.entries(map).forEach(([k, id]) => document.getElementById(id)?.classList.toggle('active', k === tab));
+    if (tab === 'conv') renderDeepConversation();
+}
+
+async function openDeepPacketModal(defaultTab = 'dissect') {
+    const pkt = window._v2InspectedPkt;
+    if (!pkt) { showToast('No Frame Selected', 'Click any packet row or card first.', 'warning', 2200); return; }
+    const bd = document.getElementById('deepInspectBackdrop');
+    if (!bd) return;
+    const d = decodePacketHuman(pkt);
+
+    document.getElementById('deepProtoTag').textContent = pkt.proto || 'FRAME';
+    document.getElementById('deepModalTitle').textContent = `Frame #${pkt.num}`;
+    document.getElementById('deepSizePill').textContent = `${pkt.length || 0} B`;
+    document.getElementById('deepHeadline').textContent = d.headline;
+    document.getElementById('deepSourceLabel').textContent = appState.activePcapFile ? appState.activePcapFile.split('/').pop() : 'Live buffer';
+    document.getElementById('btnDeepCopyCurl').style.display = (pkt.http && pkt.http.method) ? 'inline-flex' : 'none';
+    document.getElementById('deepTreeBody').innerHTML = '<div class="vx-empty">Dissecting frame layers via TShark…</div>';
+    document.getElementById('deepHexBody').innerHTML = '<div class="vx-empty">Loading raw bytes…</div>';
+    document.getElementById('deepByteStatus').textContent = 'Click any field to highlight bytes';
+    document.getElementById('deepHexRange').textContent = '—';
+    bd.classList.add('open');
+    bd.setAttribute('aria-hidden', 'false');
+    switchDeepTab(defaultTab);
+    renderDeepConversation();
+
+    try {
+        const qs = new URLSearchParams({ frame: String(pkt.num) });
+        if (appState.activePcapFile) qs.set('source', appState.activePcapFile);
+        const res = await fetch(`/api/v2/packets/inspect?${qs.toString()}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        appState.deepPacketData = data;
+        document.getElementById('deepSizePill').textContent = `${data.length} B`;
+        document.getElementById('deepSourceLabel').textContent = data.source_name || '';
+        document.getElementById('deepStringsCount').textContent = String((data.strings || []).length);
+        document.getElementById('deepRawBody').textContent = data.utf8_preview || '(no printable bytes)';
+        renderDeepTree();
+        renderDeepHex();
+        renderDeepStrings();
+    } catch (err) {
+        appState.deepPacketData = null;
+        document.getElementById('deepTreeBody').innerHTML = `<div class="vx-empty">Deep dissection unavailable: ${escapeHtml(err.message)}</div>`;
+        document.getElementById('deepHexBody').innerHTML = '<div class="vx-empty">No raw byte dump available for this frame.</div>';
+        document.getElementById('deepRawBody').textContent = pkt.info || '';
+    }
+}
+
+function closeDeepPacketModal() {
+    const bd = document.getElementById('deepInspectBackdrop');
+    if (bd) { bd.classList.remove('open'); bd.setAttribute('aria-hidden', 'true'); }
+}
+
+function stepDeepPacket(delta) {
+    const prev = appState.inspectedPacketNum;
+    stepInspectedPacket(delta);
+    if (String(appState.inspectedPacketNum) !== String(prev)) {
+        openDeepPacketModal(appState.deepTab || 'dissect');
+    }
+}
+
+function _nodeMatchesFilter(node, q) {
+    if (!q) return true;
+    if (`${node.label} ${node.name} ${node.show}`.toLowerCase().includes(q)) return true;
+    return (node.children || []).some((ch) => _nodeMatchesFilter(ch, q));
+}
+
+function renderDeepTree() {
+    const box = document.getElementById('deepTreeBody');
+    const data = appState.deepPacketData;
+    if (!box || !data) return;
+    const q = (document.getElementById('deepTreeFilter')?.value || '').trim().toLowerCase();
+    const layers = (data.layers || []).filter((l) => _nodeMatchesFilter(l, q));
+    if (!layers.length) {
+        box.innerHTML = '<div class="vx-empty">No fields match filter.</div>';
+        return;
+    }
+
+    const buildHtml = (node, isLayer, depth) => {
+        if (!_nodeMatchesFilter(node, q)) return '';
+        const hasKids = (node.children || []).length > 0;
+        const autoOpen = Boolean(q) || (isLayer && (node.name !== 'frame' && layers.length <= 5));
+        const posLabel = node.size > 0 ? `${node.pos}:${node.size}` : '';
+        return `
+            <div class="vx-tree-node">
+                <div class="vx-tree-row ${isLayer ? 'is-layer' : ''}" data-pos="${node.pos}" data-size="${node.size}" data-label="${escapeHtml(node.label)}">
+                    <span class="vx-tree-caret ${autoOpen ? 'open' : ''}">${hasKids ? '▸' : '·'}</span>
+                    <span class="vx-tree-label">${escapeHtml(node.label)}</span>
+                    ${posLabel ? `<span class="vx-tree-pos">${posLabel}</span>` : ''}
+                </div>
+                ${hasKids ? `<div class="vx-tree-children ${autoOpen ? 'open' : ''}">${node.children.map((c) => buildHtml(c, false, depth + 1)).join('')}</div>` : ''}
+            </div>`;
+    };
+
+    box.innerHTML = layers.map((l) => buildHtml(l, true, 0)).join('');
+    box.querySelectorAll('.vx-tree-row').forEach((row) => {
+        row.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            box.querySelectorAll('.vx-tree-row.is-selected').forEach((r) => r.classList.remove('is-selected'));
+            row.classList.add('is-selected');
+            const kids = row.nextElementSibling;
+            if (kids && kids.classList.contains('vx-tree-children')) {
+                const open = kids.classList.toggle('open');
+                row.querySelector('.vx-tree-caret')?.classList.toggle('open', open);
+            }
+            const pos = parseInt(row.dataset.pos || '0', 10);
+            const size = parseInt(row.dataset.size || '0', 10);
+            highlightHexRange(pos, size, row.dataset.label || '');
+        });
+    });
+}
+
+function renderDeepHex() {
+    const box = document.getElementById('deepHexBody');
+    const data = appState.deepPacketData;
+    if (!box || !data) return;
+    const hex = data.raw_hex || '';
+    const bytes = [];
+    for (let i = 0; i < hex.length; i += 2) bytes.push(parseInt(hex.slice(i, i + 2), 16));
+    if (!bytes.length) {
+        box.innerHTML = '<div class="vx-empty">No raw bytes in frame.</div>';
+        return;
+    }
+
+    let html = '';
+    for (let off = 0; off < bytes.length; off += 16) {
+        const slice = bytes.slice(off, off + 16);
+        let hexCells = '';
+        let ascCells = '';
+        for (let j = 0; j < 16; j++) {
+            if (j === 8) hexCells += '<span class="gap"></span>';
+            if (j < slice.length) {
+                const b = slice[j];
+                const idx = off + j;
+                const hx = b.toString(16).padStart(2, '0');
+                const isP = b >= 32 && b <= 126;
+                const ch = isP ? escapeHtml(String.fromCharCode(b)) : '·';
+                hexCells += `<span class="vx-hx" data-b="${idx}">${hx}</span>`;
+                ascCells += `<span class="vx-ac ${isP ? 'is-print' : ''}" data-b="${idx}">${ch}</span>`;
+            } else {
+                hexCells += '<span class="vx-hx" style="visibility:hidden;">00</span>';
+                ascCells += '<span class="vx-ac" style="visibility:hidden;">·</span>';
+            }
+        }
+        html += `<div class="vx-hex-row"><span class="vx-hex-off">${off.toString(16).padStart(4, '0')}</span><span class="vx-hex-bytes">${hexCells}</span><span class="vx-hex-ascii">${ascCells}</span></div>`;
+    }
+    box.innerHTML = html;
+
+    const inspectByte = (idx, focus) => {
+        const b = bytes[idx];
+        if (b === undefined) return;
+        const bin = b.toString(2).padStart(8, '0');
+        const ch = (b >= 32 && b <= 126) ? `'${String.fromCharCode(b)}'` : 'non-print';
+        const st = document.getElementById('deepByteStatus');
+        if (st) st.textContent = `Byte ${idx} (0x${idx.toString(16).padStart(4,'0')}) · 0x${b.toString(16).padStart(2,'0')} · dec ${b} · ${bin} · ${ch}`;
+        if (focus) {
+            box.querySelectorAll('.hl-focus').forEach((el) => el.classList.remove('hl-focus'));
+            box.querySelectorAll(`[data-b="${idx}"]`).forEach((el) => el.classList.add('hl-focus'));
+        }
+    };
+    box.querySelectorAll('[data-b]').forEach((el) => {
+        const idx = parseInt(el.dataset.b, 10);
+        el.addEventListener('mouseenter', () => inspectByte(idx, false));
+        el.addEventListener('click', () => inspectByte(idx, true));
+    });
+}
+
+function highlightHexRange(pos, size, label) {
+    const box = document.getElementById('deepHexBody');
+    if (!box) return;
+    box.querySelectorAll('.hl').forEach((el) => el.classList.remove('hl'));
+    const rangeEl = document.getElementById('deepHexRange');
+    if (!size || size <= 0) {
+        if (rangeEl) rangeEl.textContent = 'Metadata field';
+        return;
+    }
+    const end = pos + size - 1;
+    if (rangeEl) rangeEl.textContent = `Bytes ${pos}–${end} (${size} B)`;
+    let firstEl = null;
+    for (let i = pos; i <= end; i++) {
+        box.querySelectorAll(`[data-b="${i}"]`).forEach((el) => {
+            el.classList.add('hl');
+            if (!firstEl) firstEl = el;
+        });
+    }
+    if (firstEl) firstEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    const st = document.getElementById('deepByteStatus');
+    if (st && label) st.textContent = `${label.slice(0, 58)}${label.length > 58 ? '…' : ''}`;
+}
+
+function renderDeepStrings() {
+    const box = document.getElementById('deepStringsBody');
+    const data = appState.deepPacketData;
+    if (!box || !data) return;
+    const q = (document.getElementById('deepStringsFilter')?.value || '').trim().toLowerCase();
+    const list = (data.strings || []).filter((s) => !q || s.text.toLowerCase().includes(q));
+    if (!list.length) {
+        box.innerHTML = '<div class="vx-empty">No printable strings found.</div>';
+        return;
+    }
+    box.innerHTML = list.map((s) => `
+        <div class="vx-str-row">
+            <span class="vx-str-off">0x${s.offset.toString(16).padStart(4, '0')}</span>
+            <span class="vx-str-text">${escapeHtml(s.text)}</span>
+            <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs" data-copy="${escapeHtml(s.text)}">Copy</button>
+        </div>`).join('');
+    box.querySelectorAll('[data-copy]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            navigator.clipboard.writeText(btn.getAttribute('data-copy') || '');
+            showToast('Copied String', 'Added to clipboard', 'success', 1400);
+        });
+    });
+}
+
+function renderDeepConversation() {
+    const pkt = window._v2InspectedPkt;
+    const box = document.getElementById('deepConvBody');
+    const hdr = document.getElementById('deepConvHeader');
+    const cnt = document.getElementById('deepConvCount');
+    if (!pkt || !box) return;
+    const a = pkt.src || '';
+    const b = pkt.dst || '';
+    const conv = appState.packets.filter((p) => (p.src === a && p.dst === b) || (p.src === b && p.dst === a));
+    if (cnt) cnt.textContent = String(conv.length);
+    if (hdr) hdr.textContent = `${a || 'Unknown'} ⇄ ${b || 'Unknown'}`;
+    if (!conv.length) {
+        box.innerHTML = '<div class="vx-empty">No other packets for this pair in the current buffer.</div>';
+        return;
+    }
+    box.innerHTML = conv.slice(-500).map((p) => {
+        const d = decodePacketHuman(p);
+        const isA = p.src === a;
+        const isCur = String(p.num) === String(pkt.num);
+        return `
+            <div class="vx-bubble ${isA ? 'dir-a' : 'dir-b'} ${isCur ? 'is-current' : ''} ${p.credential ? 'is-cred' : ''}" data-num="${escapeHtml(p.num)}">
+                <div class="vx-bubble__meta">
+                    <span>#${escapeHtml(p.num)}</span>
+                    <span>${escapeHtml(p.time)}s</span>
+                    <span class="vx-feed-badge">${escapeHtml(p.proto || d.bucket)}</span>
+                    <span>${d.len} B</span>
+                    <span>${isA ? `${escapeHtml(a)} →` : `← ${escapeHtml(b)}`}</span>
+                </div>
+                <div class="vx-bubble__title">${escapeHtml(d.headline)}</div>
+                <div class="vx-bubble__raw">${escapeHtml(p.info)}</div>
+            </div>`;
+    }).join('');
+    box.querySelectorAll('.vx-bubble').forEach((el) => {
+        el.addEventListener('click', () => {
+            inspectPacket(el.getAttribute('data-num'));
+            openDeepPacketModal('dissect');
+        });
+    });
+    box.querySelector('.is-current')?.scrollIntoView({ block: 'center' });
+}
+
+function copyDeepPacketHex() {
+    const hex = appState.deepPacketData?.raw_hex;
+    if (!hex) return;
+    navigator.clipboard.writeText(hex);
+    showToast('Copied Raw Hex', `${hex.length / 2} bytes`, 'success', 1600);
+}
+function copyDeepStrings() {
+    const txt = (appState.deepPacketData?.strings || []).map((s) => s.text).join('\n');
+    if (!txt) return;
+    navigator.clipboard.writeText(txt);
+    showToast('Copied Strings', 'All printable strings copied', 'success', 1600);
+}
+function copyDeepUtf8() {
+    const txt = appState.deepPacketData?.utf8_preview || '';
+    if (!txt) return;
+    navigator.clipboard.writeText(txt);
+    showToast('Copied UTF-8', 'Decoded preview copied', 'success', 1600);
+}
+function copyDeepPacketCurl() {
+    const p = window._v2InspectedPkt;
+    const h = p && p.http;
+    if (!h || !h.method) return;
+    const url = `http://${h.host || p.dst}${h.uri || '/'}`;
+    let cmd = `curl -i -X ${h.method} '${url}'`;
+    if (h.content_type) cmd += ` -H 'Content-Type: ${h.content_type}'`;
+    if (h.authorization_raw) cmd += ` -H 'Authorization: ${h.authorization_raw}'`;
+    if (h.cookie_raw) cmd += ` -H 'Cookie: ${h.cookie_raw}'`;
+    if (h.body_preview_raw) cmd += ` --data-raw '${h.body_preview_raw.replace(/'/g, "'\\''")}'`;
+    navigator.clipboard.writeText(cmd);
+    showToast('Copied as cURL', `${h.method} ${url}`, 'success', 2000);
+}
+
+document.addEventListener('keydown', (e) => {
+    const bd = document.getElementById('deepInspectBackdrop');
+    if (!bd || !bd.classList.contains('open')) return;
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeDeepPacketModal(); }
+    else if (e.key === 'ArrowLeft' || e.key === '[') { e.preventDefault(); stepDeepPacket(-1); }
+    else if (e.key === 'ArrowRight' || e.key === ']') { e.preventDefault(); stepDeepPacket(1); }
+});
 socket.on('bc_credential_detected', (c) => {
     // Ensure we can jump to the exact frame even if clicked from the alerts panel
     if (c.frame_num) {

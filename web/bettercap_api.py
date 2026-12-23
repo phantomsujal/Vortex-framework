@@ -25,6 +25,7 @@ import signal
 import subprocess
 import threading
 import shutil
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from datetime import datetime
 from urllib.parse import parse_qsl, urlsplit
@@ -53,8 +54,8 @@ STRIP_ANSI = re.compile(r'\x1B\[[0-9;]*[mKHJG]')
 SENSITIVE_KEYWORDS = [
     "password", "passwd", "passw", "pwd=", "pass=", "username=", "user=",
     "uid=", "email=", "authorization:", "authorization", "bearer ",
-    "token=", "api_key", "apikey", "secret=", "login", "signin",
-    "credential", "sessionid", "jsessionid", "phpsessid"
+    "token=", "api_key", "apikey", "secret=", "login", "signin", "logon",
+    "dologin", "oauth", "authenticate", "credential", "sessionid", "jsessionid", "phpsessid"
 ]
 
 SENSITIVE_PARAM_NAMES = {
@@ -281,8 +282,218 @@ bettercap_state = {
         },
         "credentials": [],
         "hosts": [],               # discovered network hosts
+        "active_pcap_file": "",    # current replay or live session PCAP path for deep inspection
     },
 }
+
+
+def _parse_tshark_hex_dump(hex_text: str) -> bytes:
+    """Convert `tshark -x` output into raw frame bytes."""
+    raw = bytearray()
+    for line in (hex_text or "").splitlines():
+        # Typical line: "0000  80 00 00 00 ff ff ...   ...ascii..."
+        m = re.match(r"^[0-9a-fA-F]{4,}\s+((?:[0-9a-fA-F]{2}\s+)+)", line)
+        if not m:
+            continue
+        for tok in m.group(1).split():
+            if len(tok) == 2:
+                try:
+                    raw.append(int(tok, 16))
+                except ValueError:
+                    pass
+    return bytes(raw)
+
+
+def _extract_ascii_strings(data: bytes, min_len: int = 4, limit: int = 500):
+    """Extract printable ASCII strings with byte offsets for quick readability."""
+    results = []
+    start = None
+    buf = bytearray()
+    for i, b in enumerate(data):
+        if 32 <= b <= 126:
+            if start is None:
+                start = i
+            buf.append(b)
+        else:
+            if start is not None and len(buf) >= min_len:
+                results.append({"offset": start, "length": len(buf), "text": buf.decode("ascii", errors="ignore")[:2048]})
+                if len(results) >= limit:
+                    return results
+            start = None
+            buf.clear()
+    if start is not None and len(buf) >= min_len and len(results) < limit:
+        results.append({"offset": start, "length": len(buf), "text": buf.decode("ascii", errors="ignore")[:2048]})
+    return results
+
+
+def _pdml_elem_to_node(elem, depth: int = 0, counter=None):
+    """Convert a TShark PDML <proto>/<field> XML element into a compact JSON tree."""
+    if counter is None:
+        counter = [0]
+    if depth > 10 or counter[0] > 2000:
+        return None
+    if elem.attrib.get("hide") == "yes":
+        return None
+    name = elem.attrib.get("name", "")
+    if name == "geninfo":
+        return None
+    showname = elem.attrib.get("showname") or elem.attrib.get("show") or name
+    try:
+        pos = int(elem.attrib.get("pos", "0") or 0)
+    except ValueError:
+        pos = 0
+    try:
+        size = int(elem.attrib.get("size", "0") or 0)
+    except ValueError:
+        size = 0
+    counter[0] += 1
+    children = []
+    for child in list(elem):
+        node = _pdml_elem_to_node(child, depth + 1, counter)
+        if node:
+            children.append(node)
+    return {
+        "name": name,
+        "label": showname,
+        "show": elem.attrib.get("show", ""),
+        "value": elem.attrib.get("value", ""),
+        "pos": pos,
+        "size": size,
+        "children": children,
+    }
+
+
+def inspect_packet_contents(frame_num: int, source_path: str = ""):
+    """Deep-inspect a single frame from a workspace PCAP/CAP file via TShark PDML + hex dump."""
+    tshark_bin = shutil.which("tshark")
+    if not tshark_bin:
+        return {"error": "TShark not installed on host"}, 503
+
+    candidate = (source_path or bettercap_state["arp"].get("active_pcap_file") or "").strip()
+    if not candidate:
+        return {"error": "No active capture file available for deep inspection"}, 404
+
+    try:
+        resolved = Path(candidate).resolve()
+        workspace_root = WORKSPACE_DIR.resolve()
+        allowed_tmp = Path("/tmp/vortex_live_session.pcap").resolve()
+        if not resolved.is_relative_to(workspace_root) and resolved != allowed_tmp:
+            return {"error": "Source path outside workspace is not allowed"}, 403
+        if not resolved.is_file():
+            return {"error": f"Capture file not found: {resolved.name}"}, 404
+    except Exception as exc:
+        return {"error": f"Invalid source path: {exc}"}, 400
+
+    flt = f"frame.number == {int(frame_num)}"
+    try:
+        pdml_proc = subprocess.run(
+            [tshark_bin, "-r", str(resolved), "-Y", flt, "-T", "pdml"],
+            capture_output=True, text=True, timeout=20,
+        )
+        hex_proc = subprocess.run(
+            [tshark_bin, "-r", str(resolved), "-Y", flt, "-x"],
+            capture_output=True, text=True, timeout=20,
+        )
+    except subprocess.TimeoutExpired:
+        return {"error": "TShark inspection timed out"}, 504
+    except Exception as exc:
+        return {"error": f"TShark failed: {exc}"}, 500
+
+    raw_bytes = _parse_tshark_hex_dump(hex_proc.stdout or "")
+    layers = []
+    if (pdml_proc.stdout or "").strip():
+        try:
+            root = ET.fromstring(pdml_proc.stdout)
+            pkt_el = root.find("packet")
+            if pkt_el is not None:
+                counter = [0]
+                for proto_el in pkt_el.findall("proto"):
+                    node = _pdml_elem_to_node(proto_el, 0, counter)
+                    if node:
+                        layers.append(node)
+        except ET.ParseError:
+            pass
+
+    if not layers and not raw_bytes:
+        return {"error": f"Frame #{frame_num} not found in {resolved.name}"}, 404
+
+    return {
+        "frame_num": int(frame_num),
+        "source": str(resolved),
+        "source_name": resolved.name,
+        "length": len(raw_bytes),
+        "raw_hex": raw_bytes.hex(),
+        "layers": layers,
+        "strings": _extract_ascii_strings(raw_bytes),
+        "utf8_preview": "".join(ch if (32 <= ord(ch) <= 126 or ch in "\r\n\t") else "." for ch in raw_bytes.decode("utf-8", errors="replace"))[:65536],
+    }, 200
+
+
+def peek_capture_summary(source_path: str):
+    """Return lightweight capture overview (frame count, protocols, SSIDs) for a workspace file."""
+    tshark_bin = shutil.which("tshark")
+    if not tshark_bin:
+        return {"error": "TShark not installed on host"}, 503
+    try:
+        resolved = Path((source_path or "").strip()).resolve()
+        if not resolved.is_relative_to(WORKSPACE_DIR.resolve()) or not resolved.is_file():
+            return {"error": "Capture file not found inside workspace"}, 404
+    except Exception as exc:
+        return {"error": f"Invalid source path: {exc}"}, 400
+
+    sample_limit = 50000
+    try:
+        res = subprocess.run(
+            [
+                tshark_bin, "-r", str(resolved), "-c", str(sample_limit),
+                "-T", "fields", "-e", "_ws.col.Protocol", "-e", "_ws.col.Time", "-e", "wlan.ssid",
+            ],
+            capture_output=True, text=True, timeout=25,
+        )
+    except subprocess.TimeoutExpired:
+        return {"error": "Capture peek timed out"}, 504
+    except Exception as exc:
+        return {"error": f"TShark peek failed: {exc}"}, 500
+
+    proto_counts = {}
+    ssids = []
+    seen_ssids = set()
+    first_t = None
+    last_t = None
+    total = 0
+    for line in (res.stdout or "").splitlines():
+        parts = line.split("\t")
+        if not parts:
+            continue
+        total += 1
+        p = (parts[0] or "OTHER").strip() or "OTHER"
+        proto_counts[p] = proto_counts.get(p, 0) + 1
+        if len(parts) > 1 and parts[1].strip():
+            try:
+                tv = float(parts[1].strip())
+                if first_t is None:
+                    first_t = tv
+                last_t = tv
+            except ValueError:
+                pass
+        if len(parts) > 2 and parts[2].strip():
+            s = _decode_tshark_hex_bytes(parts[2].strip()).strip()
+            if s and s not in seen_ssids and len(ssids) < 50:
+                seen_ssids.add(s)
+                ssids.append(s)
+
+    top_protos = sorted(proto_counts.items(), key=lambda kv: kv[1], reverse=True)[:12]
+    duration = round((last_t - first_t), 2) if (first_t is not None and last_t is not None) else 0.0
+    return {
+        "source": str(resolved),
+        "source_name": resolved.name,
+        "sampled_frames": total,
+        "capped": total >= sample_limit,
+        "duration_sec": duration,
+        "size_bytes": resolved.stat().st_size,
+        "protocols": [{"name": k, "count": v} for k, v in top_protos],
+        "ssids": ssids,
+    }, 200
 
 
 def _kill_proc(proc):
@@ -678,6 +889,10 @@ def register_bettercap_events(socketio: SocketIO):
         channel = data.get("channel", "")
         ssid = data.get("ssid", "")
         deauth = data.get("deauth", True)
+        try:
+            duration = int(data.get("duration", 0) or 0)
+        except (TypeError, ValueError):
+            duration = 0
 
         if not iface or not bssid:
             _emit_error(socketio, "wifi", "Target selection required", "Please select a target access point with valid BSSID and interface.")
@@ -719,16 +934,18 @@ def register_bettercap_events(socketio: SocketIO):
         )
 
         if deauth:
-            # Run deauth in background, then capture
+            # Run deauth in background alongside capture (cleaned up when capture exits)
             cmd += (
-                f"timeout 60 aireplay-ng --deauth 5 -a {bssid} $MON_IF 2>&1 & "
+                f"aireplay-ng --deauth 5 -a {bssid} $MON_IF 2>&1 & "
                 f"DEAUTH_PID=$!; "
             )
 
+        dur_pfx = f"timeout {duration} " if duration > 0 else ""
         cmd += (
-            f"timeout 120 airodump-ng --bssid {bssid} "
+            f"{dur_pfx}airodump-ng --bssid {bssid} "
             f"{f'--channel {channel}' if channel else ''} "
             f"--write {capture_file} --output-format pcap $MON_IF 2>&1; "
+            f"if [ -n \"${{DEAUTH_PID:-}}\" ]; then kill $DEAUTH_PID 2>/dev/null || true; fi; "
             f"echo \"CAPTURE_COMPLETE\"; "
             f"'"
         )
@@ -863,7 +1080,7 @@ def register_bettercap_events(socketio: SocketIO):
                         "line": f"[*] Converting capture to Hashcat 22000 format via hcxpcapngtool...",
                         "clean": f"[*] Converting capture to Hashcat 22000 format via hcxpcapngtool...",
                     })
-                    subprocess.run(f"{hcxpcap} -o '{out_22000}' '{capture_file}' 2>&1", shell=True, capture_output=True, timeout=15)
+                    subprocess.run(f"{hcxpcap} -o '{out_22000}' '{capture_file}' 2>&1", shell=True, capture_output=True, timeout=120)
                     if os.path.exists(out_22000) and os.path.getsize(out_22000) > 0:
                         cmd = f"hashcat -m 22000 '{out_22000}' '{wordlist}' --force --status --status-timer=3 2>&1"
                     else:
@@ -961,15 +1178,20 @@ def register_bettercap_events(socketio: SocketIO):
 
     @socketio.on("bc_wifi_list_handshakes")
     def bc_wifi_list_handshakes():
-        """List all captured handshake files in the workspace (newest first)."""
+        """List all captured handshake and PCAP files in the workspace (newest first)."""
         hs_files = []
-        for d in [HS_DIR, CAPTURES_DIR]:
+        seen = set()
+        for d in [HS_DIR, CAPTURES_DIR, LOGS_DIR]:
             if d.exists():
-                for ext in ("*.cap", "*.pcap", "*.hc22000", "*.22000"):
+                for ext in ("*.cap", "*.pcap", "*.pcapng", "*.hc22000", "*.22000"):
                     for f in d.glob(ext):
+                        resolved = str(f)
+                        if resolved in seen or not f.is_file():
+                            continue
+                        seen.add(resolved)
                         st = f.stat()
                         hs_files.append({
-                            "file": str(f),
+                            "file": resolved,
                             "name": f.name,
                             "size": st.st_size,
                             "mtime": st.st_mtime,
@@ -1007,9 +1229,10 @@ def register_bettercap_events(socketio: SocketIO):
             emit("bc_arp_status", {"running": False, "spoof_active": False})
             return
 
-        # Enable IPv4 forwarding automatically if possible
+        # Enable IPv4 forwarding automatically (no sudo wrapper when already root)
+        sudo_pfx = _sudo_prefix()
         try:
-            subprocess.run("sudo -n sysctl -w net.ipv4.ip_forward=1 >/dev/null 2>&1", shell=True, timeout=2)
+            subprocess.run(f"{sudo_pfx}sysctl -w net.ipv4.ip_forward=1 >/dev/null 2>&1", shell=True, timeout=2)
         except Exception:
             pass
 
@@ -1194,9 +1417,23 @@ def register_bettercap_events(socketio: SocketIO):
             "-e", "http.authorization",
             "-e", "http.cookie",
             "-e", "http.file_data",
+            # Extra enrichment fields for readable visual stream (cols 14..18)
+            "-e", "dns.qry.name",
+            "-e", "tls.handshake.extensions_server_name",
+            "-e", "http.response.code",
+            "-e", "wlan.ssid",
+            "-e", "arp.opcode",
+            # Extra browser / web activity fields (cols 19..23)
+            "-e", "http.user_agent",
+            "-e", "http.referer",
+            "-e", "dns.a",
+            "-e", "http.request.full_uri",
+            "-e", "tls.handshake.type",
         ]
 
         active_filter_desc = ""
+        live_pcap_path = None
+        fallback_cmd = None
         if pcap_file:
             if not os.path.exists(pcap_file):
                 _emit_error(socketio, "arp", "PCAP file not found", pcap_file)
@@ -1208,26 +1445,64 @@ def register_bettercap_events(socketio: SocketIO):
             if disp:
                 cmd.extend(["-Y", disp])
                 active_filter_desc = f"display filter: {disp}"
+            bettercap_state["arp"]["active_pcap_file"] = str(Path(pcap_file).resolve())
             source_desc = f"PCAP {os.path.basename(pcap_file)}"
         else:
+            live_pcap_path = LOGS_DIR / "vortex_live_session.pcap"
+            # Base command without -w (used as instant fallback if dumpcap cannot write the file)
+            base_live_cmd = list(cmd)
             if os.geteuid() != 0 and _has_root_privileges():
-                cmd.insert(0, "sudo")
-                cmd.insert(1, "-n")
-            cmd.extend(["-i", iface])
+                base_live_cmd.insert(0, "sudo")
+                base_live_cmd.insert(1, "-n")
+            base_live_cmd.extend(["-i", iface])
+
+            filter_args = []
             if explicit_display_filter:
-                cmd.extend(["-Y", explicit_display_filter])
+                filter_args.extend(["-Y", explicit_display_filter])
                 active_filter_desc = f"display filter: {explicit_display_filter}"
                 if raw_filter and _classify_tshark_filter(raw_filter) == "bpf":
-                    cmd.extend(["-f", raw_filter])
+                    filter_args.extend(["-f", raw_filter])
                     active_filter_desc = f"BPF: {raw_filter}, display: {explicit_display_filter}"
             elif raw_filter:
                 kind = _classify_tshark_filter(raw_filter)
                 if kind == "display":
-                    cmd.extend(["-Y", raw_filter])
+                    filter_args.extend(["-Y", raw_filter])
                     active_filter_desc = f"display filter: {raw_filter}"
                 else:
-                    cmd.extend(["-f", raw_filter])
+                    filter_args.extend(["-f", raw_filter])
                     active_filter_desc = f"BPF filter: {raw_filter}"
+
+            fallback_cmd = base_live_cmd + filter_args
+
+            # Pre-create & chmod 0666 the live session PCAP BEFORE spawning tshark.
+            # On Debian/Kali, /usr/bin/dumpcap has file caps (cap_net_admin,cap_net_raw=eip),
+            # which strips CAP_DAC_OVERRIDE even when invoked by root — so dumpcap fails with
+            # "Permission denied" if it has to CREATE a new file inside a non-root directory.
+            can_save_live = False
+            try:
+                os.makedirs(str(LOGS_DIR), exist_ok=True)
+                with open(live_pcap_path, "wb"):
+                    pass
+                os.chmod(live_pcap_path, 0o666)
+                can_save_live = True
+            except Exception:
+                try:
+                    # Fallback location in /tmp (always writable by dumpcap)
+                    tmp_pcap = Path("/tmp/vortex_live_session.pcap")
+                    with open(tmp_pcap, "wb"):
+                        pass
+                    os.chmod(tmp_pcap, 0o666)
+                    live_pcap_path = tmp_pcap
+                    can_save_live = True
+                except Exception:
+                    can_save_live = False
+
+            if can_save_live:
+                cmd = base_live_cmd + ["-w", str(live_pcap_path), "-P"] + filter_args
+                bettercap_state["arp"]["active_pcap_file"] = str(live_pcap_path.resolve())
+            else:
+                cmd = fallback_cmd
+                bettercap_state["arp"]["active_pcap_file"] = ""
             source_desc = iface
 
         emit("bc_terminal", {
@@ -1235,7 +1510,12 @@ def register_bettercap_events(socketio: SocketIO):
             "line": f"[*] Starting packet sniffer on {source_desc}" + (f" ({active_filter_desc})" if active_filter_desc else "") + "...",
             "clean": f"[*] Starting packet sniffer on {source_desc}" + (f" ({active_filter_desc})" if active_filter_desc else "") + "...",
         })
-        emit("bc_sniffer_status", {"active": True, "interface": iface, "filter": active_filter_desc})
+        emit("bc_sniffer_status", {
+            "active": True,
+            "interface": iface,
+            "filter": active_filter_desc,
+            "source_file": bettercap_state["arp"].get("active_pcap_file", ""),
+        })
 
         try:
             proc = subprocess.Popen(
@@ -1249,10 +1529,36 @@ def register_bettercap_events(socketio: SocketIO):
             time.sleep(0.2)
             if proc.poll() is not None and proc.returncode != 0:
                 err_text = proc.stderr.read() if proc.stderr else ""
-                _emit_error(socketio, "arp", "Sniffer failed to start", err_text.strip() or f"Exit code {proc.returncode}")
-                bettercap_state["arp"]["sniffer_active"] = False
-                emit("bc_sniffer_status", {"active": False, "interface": iface})
-                return
+                if (
+                    fallback_cmd
+                    and cmd != fallback_cmd
+                    and ("could not be opened" in err_text.lower() or "permission denied" in err_text.lower())
+                ):
+                    bettercap_state["arp"]["active_pcap_file"] = ""
+                    emit("bc_terminal", {
+                        "module": "arp",
+                        "line": "[!] Live PCAP recording blocked by dumpcap permissions — continuing live stream without disk save.",
+                        "clean": "[!] Live PCAP recording blocked by dumpcap permissions — continuing live stream without disk save.",
+                    })
+                    emit("bc_sniffer_status", {
+                        "active": True,
+                        "interface": iface,
+                        "filter": active_filter_desc,
+                        "source_file": "",
+                    })
+                    proc = subprocess.Popen(
+                        fallback_cmd,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE,
+                        text=True,
+                        bufsize=1,
+                    )
+                    bettercap_state["arp"]["tshark_process"] = proc
+                else:
+                    _emit_error(socketio, "arp", "Sniffer failed to start", err_text.strip() or f"Exit code {proc.returncode}")
+                    bettercap_state["arp"]["sniffer_active"] = False
+                    emit("bc_sniffer_status", {"active": False, "interface": iface})
+                    return
         except Exception as e:
             _emit_error(socketio, "arp", f"Failed to spawn tshark: {e}")
             bettercap_state["arp"]["sniffer_active"] = False
@@ -1262,20 +1568,23 @@ def register_bettercap_events(socketio: SocketIO):
         creds_log_path = LOGS_DIR / "captured_credentials.txt"
         creds_jsonl_path = LOGS_DIR / "credential_exposures.jsonl"
 
-        def stream_packets():
+        def stream_packets(active_proc, allow_fallback=True):
             try:
-                for line in iter(proc.stdout.readline, ''):
+                for line in iter(active_proc.stdout.readline, ''):
                     if not line:
                         break
 
                     parts = line.rstrip('\n').split('\t')
                     if len(parts) < 7:
                         continue
-                    while len(parts) < 14:
+                    while len(parts) < 24:
                         parts.append("")
 
                     num, pkt_time, src, dst, proto, length, info = parts[:7]
                     http_host, http_method, http_uri, http_ct, http_auth, http_cookie, http_body_hex = parts[7:14]
+                    dns_query, tls_sni, http_status, wlan_ssid_hex, arp_opcode = parts[14:19]
+                    http_ua, http_referer, dns_a, http_full_uri, tls_hs_type = parts[19:24]
+                    wlan_ssid = _decode_tshark_hex_bytes(wlan_ssid_hex).strip() if wlan_ssid_hex else ""
                     bettercap_state["arp"]["packet_count"] += 1
 
                     # Update protocol stats
@@ -1348,6 +1657,60 @@ def register_bettercap_events(socketio: SocketIO):
                         except Exception:
                             pass
 
+                    # Classify browser / web activity for color-coded Live Web Traffic view
+                    def _short_ua(ua_str):
+                        u = (ua_str or "").lower()
+                        if not u:
+                            return ""
+                        if "edg/" in u: return "Edge"
+                        if "opr/" in u or "opera" in u: return "Opera"
+                        if "brave" in u: return "Brave"
+                        if "chrome/" in u: return "Chrome"
+                        if "firefox/" in u: return "Firefox"
+                        if "safari/" in u: return "Safari"
+                        if "curl/" in u: return "curl"
+                        if "wget/" in u: return "wget"
+                        if "python" in u: return "Python"
+                        if "postman" in u: return "Postman"
+                        return ua_str[:24]
+
+                    p_up_web = (proto or "").upper()
+                    clean_dns_q = (dns_query or "").strip()
+                    clean_sni = (tls_sni or "").strip()
+                    clean_host = (http_host or "").strip()
+                    clean_full_uri = (http_full_uri or "").strip()
+                    clean_dns_a = (dns_a or "").strip()
+                    is_http_pkt = ("HTTP" in p_up_web and "TLS" not in p_up_web and "SSL" not in p_up_web) or bool(http_method or clean_host or clean_full_uri)
+                    is_tls_visit = bool(clean_sni) or (("TLS" in p_up_web or "SSL" in p_up_web or "QUIC" in p_up_web) and tls_hs_type.strip() == "1")
+                    is_dns_pkt = bool(clean_dns_q) or "DNS" in p_up_web
+                    is_browser = bool(is_http_pkt or is_tls_visit or is_dns_pkt)
+                    web_kind = ""
+                    website = ""
+                    full_url = ""
+                    if is_credential:
+                        web_kind = "login"
+                    elif is_http_pkt:
+                        web_kind = "http"
+                    elif is_tls_visit:
+                        web_kind = "https"
+                    elif is_dns_pkt:
+                        web_kind = "dns"
+
+                    if clean_host:
+                        website = clean_host
+                        full_url = clean_full_uri or f"http://{clean_host}{http_uri or '/'}"
+                    elif clean_full_uri:
+                        full_url = clean_full_uri
+                        try:
+                            website = urlsplit(clean_full_uri).netloc or ""
+                        except Exception:
+                            website = ""
+                    elif clean_sni:
+                        website = clean_sni
+                        full_url = f"https://{clean_sni}/"
+                    elif clean_dns_q:
+                        website = clean_dns_q.rstrip(".")
+
                     # Emit packet to UI
                     packet = {
                         "num": num,
@@ -1356,10 +1719,33 @@ def register_bettercap_events(socketio: SocketIO):
                         "dst": dst,
                         "proto": proto,
                         "length": length,
-                        "info": info[:300],
+                        "info": info[:1200],
                         "credential": is_credential,
                         "exposed_fields": exposed_fields,
                         "http": http_details,
+                        "meta": {
+                            "dns_query": clean_dns_q[:220],
+                            "dns_answer": clean_dns_a[:120],
+                            "tls_sni": clean_sni[:220],
+                            "http_status": (http_status or "").strip()[:12],
+                            "wlan_ssid": wlan_ssid[:64],
+                            "arp_opcode": (arp_opcode or "").strip()[:4],
+                            "user_agent": (http_ua or "").strip()[:240],
+                            "referer": (http_referer or "").strip()[:300],
+                            "full_uri": full_url[:480],
+                        },
+                        "web": {
+                            "is_browser": is_browser,
+                            "kind": web_kind,
+                            "website": website[:220],
+                            "url": full_url[:480],
+                            "browser": _short_ua(http_ua),
+                            "method": (http_method or "").strip(),
+                            "status": (http_status or "").strip(),
+                            "referer": (http_referer or "").strip()[:300],
+                            "dns_answer": clean_dns_a[:120],
+                            "is_login": bool(is_credential),
+                        },
                     }
                     socketio.emit("bc_packet", packet)
 
@@ -1371,9 +1757,37 @@ def register_bettercap_events(socketio: SocketIO):
                             "credentials_count": len(bettercap_state["arp"]["credentials"]),
                         })
 
-                proc.wait()
-                if proc.returncode and proc.returncode > 0 and proc.stderr:
-                    err_rem = proc.stderr.read().strip()
+                active_proc.wait()
+                if active_proc.returncode and active_proc.returncode > 0 and active_proc.stderr:
+                    err_rem = active_proc.stderr.read().strip()
+                    if (
+                        allow_fallback
+                        and fallback_cmd
+                        and bettercap_state["arp"]["packet_count"] == 0
+                        and ("could not be opened" in err_rem.lower() or "permission denied" in err_rem.lower())
+                    ):
+                        bettercap_state["arp"]["active_pcap_file"] = ""
+                        socketio.emit("bc_terminal", {
+                            "module": "arp",
+                            "line": "[!] Live PCAP recording blocked by dumpcap permissions — continuing live stream without disk save.",
+                            "clean": "[!] Live PCAP recording blocked by dumpcap permissions — continuing live stream without disk save.",
+                        })
+                        socketio.emit("bc_sniffer_status", {
+                            "active": True,
+                            "interface": iface,
+                            "filter": active_filter_desc,
+                            "source_file": "",
+                        })
+                        retry_proc = subprocess.Popen(
+                            fallback_cmd,
+                            stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE,
+                            text=True,
+                            bufsize=1,
+                        )
+                        bettercap_state["arp"]["tshark_process"] = retry_proc
+                        stream_packets(retry_proc, allow_fallback=False)
+                        return
                     if err_rem and bettercap_state["arp"]["packet_count"] == 0:
                         _emit_error(socketio, "arp", "Sniffer stopped with error", err_rem)
             except Exception:
@@ -1387,7 +1801,7 @@ def register_bettercap_events(socketio: SocketIO):
                 "credentials_count": len(bettercap_state["arp"]["credentials"]),
             })
 
-        threading.Thread(target=stream_packets, daemon=True).start()
+        threading.Thread(target=stream_packets, args=(proc, True), daemon=True).start()
 
     @socketio.on("bc_sniffer_stop")
     def bc_sniffer_stop():

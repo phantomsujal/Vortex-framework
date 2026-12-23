@@ -26,7 +26,7 @@ from flask import Flask, render_template, send_from_directory, jsonify, request
 from flask_socketio import SocketIO, emit
 
 # Bettercap independent module backend
-from bettercap_api import register_bettercap_events
+from bettercap_api import register_bettercap_events, inspect_packet_contents, peek_capture_summary
 import report_v2
 
 # ---------------------------------------------------------------------------
@@ -423,6 +423,27 @@ def api_v2_reports_flag_credential():
         },
         "report": _v2_report_cache["data"],
     })
+
+
+@app.route("/api/v2/packets/inspect")
+def api_v2_packets_inspect():
+    """Deep-inspect a single packet frame (PDML dissection tree, hex dump, printable strings)."""
+    raw_frame = request.args.get("frame", "").strip()
+    source = request.args.get("source", "").strip()
+    if not raw_frame.isdigit() or int(raw_frame) <= 0:
+        return jsonify({"error": "Valid positive integer frame number required"}), 400
+    payload, status = inspect_packet_contents(int(raw_frame), source_path=source)
+    return jsonify(payload), status
+
+
+@app.route("/api/v2/captures/peek")
+def api_v2_captures_peek():
+    """Return quick summary metadata (protocols, SSIDs, duration) for a workspace capture file."""
+    source = request.args.get("source", "").strip()
+    if not source:
+        return jsonify({"error": "source parameter required"}), 400
+    payload, status = peek_capture_summary(source)
+    return jsonify(payload), status
 
 
 # ---------------------------------------------------------------------------
