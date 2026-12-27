@@ -228,17 +228,31 @@ def _has_root_privileges():
 
 
 def _restore_managed_iface(iface):
-    """Restore a wireless interface from monitor mode back to managed mode."""
-    if not iface:
-        return
+    """Stop monitor mode (both <iface>mon and <iface>), restore managed mode, and restart NetworkManager."""
     sudo_pfx = _sudo_prefix()
+    target = (iface or "").strip()
+    target_block = ""
+    if target:
+        target_block = (
+            f"airmon-ng stop {target}mon 2>/dev/null || true; "
+            f"airmon-ng stop {target} 2>/dev/null || true; "
+            f"ip link set {target} down 2>/dev/null || true; "
+            f"iw dev {target} set type managed 2>/dev/null || true; "
+            f"ip link set {target} up 2>/dev/null || true; "
+        )
     subprocess.run(
         f"{sudo_pfx}bash -c '"
-        f"airmon-ng stop {iface}mon 2>/dev/null; "
-        f"ip link set {iface} down 2>/dev/null; "
-        f"iw dev {iface} set type managed 2>/dev/null; "
-        f"ip link set {iface} up 2>/dev/null; "
-        f"systemctl restart NetworkManager 2>/dev/null'",
+        "for m in $(iw dev 2>/dev/null | awk \"$1==\\\"Interface\\\" && $2~/mon/{print $2}\"); do "
+        "  airmon-ng stop \"$m\" 2>/dev/null || true; "
+        "done; "
+        "for w in $(iw dev 2>/dev/null | awk \"$1==\\\"Interface\\\"{i=$2} $1==\\\"type\\\" && $2==\\\"monitor\\\"{print i}\"); do "
+        "  airmon-ng stop \"$w\" 2>/dev/null || true; "
+        "  ip link set \"$w\" down 2>/dev/null || true; "
+        "  iw dev \"$w\" set type managed 2>/dev/null || true; "
+        "  ip link set \"$w\" up 2>/dev/null || true; "
+        "done; "
+        f"{target_block}"
+        "systemctl restart NetworkManager 2>/dev/null || true'",
         shell=True, capture_output=True
     )
 

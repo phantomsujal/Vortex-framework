@@ -1,4 +1,4 @@
-Script started on 2026-12-23 12:46:33+05:30 [COMMAND="wifite" <not executed on terminal>]
+Script started on 2026-12-27 14:34:35+05:30 [COMMAND="wifite" <not executed on terminal>]
  [32m  .     [37m[2m     [0m[32m     .    [0m
  [32m.´  ·  .[37m[2m     [0m[32m.  ·  `.  [32mwifite2 [2m2.8.1[0m
  [32m:  :  : [37m[2m (¯) [0m[32m :  :  :  [0m[2ma wireless auditor by derv82[0m
@@ -11,214 +11,441 @@ Script started on 2026-12-23 12:46:33+05:30 [COMMAND="wifite" <not executed on t
 
  [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m0[0m target(s), [32m0[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
    ---  -------------------------  ---  -----    ----  ---  ------[0m
-   [32m  1  [36m                  Hostel[35m   [32m  6  [0m OPN     [31m 20db  [33m  no         [0m
-   [32m  2  [36m               Pramya_5G[35m   [32m  1  [33mWPA2[33m-P   [31m 13db  [33m  no         [0m
-   [32m  3  [36m                  Jenam [35m   [32m 13  [33mWPA2[33m-P   [31m 11db  [33m  no  [32m  1[0m
-   [32m  4  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m 10db  [33m  no         [0m
-   [32m  5  [33m     (E6:C9:D0:51:D3:42)[35m   [32m -1  [33m WPA     [31m 10db  [33m  no         [0m
- [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m5[0m target(s), [32m1[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   [32m  1  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 25db  [32m yes  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m1[0m target(s), [32m2[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
    ---  -------------------------  ---  -----    ----  ---  ------[0m
-   [32m  1  [36m                  Hostel[35m   [32m  6  [0m OPN     [31m 20db  [33m  no         [0m
-   [32m  2  [36m             JioFiber-4g[35m   [32m  2  [33mWPA2[33m-P   [31m 17db  [32m yes         [0m
-   [32m  3  [36m               Pramya_5G[35m   [32m  1  [33mWPA2[33m-P   [31m 13db  [33m  no         [0m
-   [32m  4  [36m                  Jenam [35m   [32m 13  [33mWPA2[33m-P   [31m 12db  [33m  no  [32m  1[0m
-   [32m  5  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m 10db  [33m  no         [0m
-   [32m  6  [33m     (E6:C9:D0:51:D3:42)[35m   [32m -1  [33m WPA     [31m 10db  [33m  no         [0m
- [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m6[0m target(s), [32m1[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   [32m  1  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 25db  [32m yes  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m1[0m target(s), [32m2[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
    ---  -------------------------  ---  -----    ----  ---  ------[0m
-   [32m  1  [33m     (70:97:41:E9:6E:37)[35m   [32m  6  [33m WPA     [32m 99db  [33m  no  [32m  1[0m
-   [32m  2  [36m                  Hostel[35m   [32m  6  [0m OPN     [31m 21db  [33m  no         [0m
-   [32m  3  [36m             JioFiber-4g[35m   [32m  2  [33mWPA2[33m-P   [31m 17db  [32m yes         [0m
-   [32m  4  [36m         Suresh desai-4g[35m   [32m  4  [33mWPA2[33m-P   [31m 14db  [32m yes         [0m
-   [32m  5  [36m           Gurao Jio_EXT[35m   [32m 11  [33mWPA2[33m-P   [31m 13db  [33m  no         [0m
-   [32m  6  [36m               Pramya_5G[35m   [32m  1  [33mWPA2[33m-P   [31m 12db  [33m  no         [0m
-   [32m  7  [36m                  Jenam [35m   [32m 13  [33mWPA2[33m-P   [31m 12db  [33m  no  [32m  1[0m
-   [32m  8  [36m                  Hostel[35m   [32m 11  [0m OPN     [31m 12db  [33m  no         [0m
-   [32m  9  [36m        Airtel_priy_2043[35m   [32m 11  [33mWPA2[33m-P   [31m 12db  [33m  no         [0m
-   [32m 10  [36m          JioFiber-XJ69S[35m   [32m 11  [33mWPA2[33m-P   [31m 12db  [33m  no         [0m
-   [32m 11  [36m               AbhiRuchi[35m   [32m  6  [33mWPA2[33m-P   [31m 12db  [33m  no         [0m
-   [32m 12  [36m             POCO C75 5G[35m*  [32m  1  [33m WPA     [31m 11db  [33m  no         [0m
-   [32m 13  [36m             Krish the 5[35m   [32m 11  [33mWPA2[33m-P   [31m 11db  [33m  no         [0m
-   [32m 14  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m 10db  [33m  no         [0m
-   [32m 15  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m 10db  [33m  no         [0m
-   [32m 16  [36m          JioFiber-4AqKe[35m   [32m  6  [33mWPA2[33m-P   [31m  9db  [33m  no         [0m
- [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m16[0m target(s), [32m2[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 68db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 37db  [33m  no         [0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 25db  [32m yes  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m3[0m target(s), [32m2[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
    ---  -------------------------  ---  -----    ----  ---  ------[0m
-   [32m  1  [33m     (70:97:41:E9:6E:37)[35m   [32m  6  [33m WPA     [32m 99db  [33m  no  [32m  1[0m
-   [32m  2  [36m                  Hostel[35m   [32m  6  [0m OPN     [31m 21db  [33m  no         [0m
-   [32m  3  [36m             JioFiber-4g[35m   [32m  2  [33mWPA2[33m-P   [31m 19db  [32m yes         [0m
-   [32m  4  [36m         Suresh desai-4g[35m   [32m  4  [33mWPA2[33m-P   [31m 14db  [32m yes         [0m
-   [32m  5  [36m           Gurao Jio_EXT[35m   [32m 11  [33mWPA2[33m-P   [31m 13db  [33m  no         [0m
-   [32m  6  [36m               Pramya_5G[35m   [32m  1  [33mWPA2[33m-P   [31m 12db  [33m  no         [0m
-   [32m  7  [36m                  Jenam [35m   [32m 13  [33mWPA2[33m-P   [31m 12db  [33m  no  [32m  1[0m
-   [32m  8  [36m                  Hostel[35m   [32m 11  [0m OPN     [31m 12db  [33m  no         [0m
-   [32m  9  [36m        Airtel_priy_2043[35m   [32m 11  [33mWPA2[33m-P   [31m 12db  [33m  no         [0m
-   [32m 10  [36m          JioFiber-XJ69S[35m   [32m 11  [33mWPA2[33m-P   [31m 12db  [33m  no         [0m
-   [32m 11  [36m               AbhiRuchi[35m   [32m  6  [33mWPA2[33m-P   [31m 12db  [33m  no         [0m
-   [32m 12  [36m             Krish the 5[35m   [32m 11  [33mWPA2[33m-P   [31m 11db  [33m  no         [0m
-   [32m 13  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m 10db  [33m  no         [0m
-   [32m 14  [36m             POCO C75 5G[35m*  [32m  1  [33m WPA     [31m 10db  [33m  no         [0m
-   [32m 15  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m 10db  [33m  no         [0m
-   [32m 16  [36m          JioFiber-4AqKe[35m   [32m  6  [33mWPA2[33m-P   [31m  9db  [33m  no         [0m
- [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m16[0m target(s), [32m2[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   [32m  1  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [32m 82db  [32m yes  [32m  2[0m
+   [32m  2  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 68db  [32m yes         [0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 37db  [33m  no  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m3[0m target(s), [32m3[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
    ---  -------------------------  ---  -----    ----  ---  ------[0m
-   [32m  1  [33m     (70:97:41:E9:6E:37)[35m   [32m  6  [33m WPA     [32m 99db  [33m  no  [32m  1[0m
-   [32m  2  [33m     (00:25:00:FF:94:73)[35m   [32m -1  [33m WPA     [32m 99db  [33m  no  [32m  1[0m
-   [32m  3  [36m                  Hostel[35m   [32m  6  [0m OPN     [31m 21db  [33m  no         [0m
-   [32m  4  [36m             JioFiber-4g[35m   [32m  2  [33mWPA2[33m-P   [31m 19db  [32m yes         [0m
-   [32m  5  [36m               AbhiRuchi[35m   [32m  6  [33mWPA2[33m-P   [31m 14db  [33m  no         [0m
-   [32m  6  [36m               Pramya_5G[35m   [32m  1  [33mWPA2[33m-P   [31m 13db  [33m  no         [0m
-   [32m  7  [36m         Suresh desai-4g[35m   [32m  4  [33mWPA2[33m-P   [31m 13db  [32m yes         [0m
-   [32m  8  [36m                  Jenam [35m   [32m 13  [33mWPA2[33m-P   [31m 12db  [33m  no  [32m  1[0m
-   [32m  9  [36m                  Hostel[35m   [32m 11  [0m OPN     [31m 12db  [33m  no         [0m
-   [32m 10  [36m           Gurao Jio_EXT[35m   [32m 11  [33mWPA2[33m-P   [31m 12db  [33m  no         [0m
-   [32m 11  [36m          JioFiber-4AqKe[35m   [32m  6  [33mWPA2[33m-P   [31m 12db  [33m  no         [0m
-   [32m 12  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m 11db  [33m  no         [0m
-   [32m 13  [36m        Airtel_priy_2043[35m   [32m 11  [33mWPA2[33m-P   [31m 11db  [33m  no         [0m
-   [32m 14  [36m          JioFiber-XJ69S[35m   [32m 11  [33mWPA2[33m-P   [31m 11db  [33m  no         [0m
-   [32m 15  [36m             Krish the 5[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [33m  no         [0m
-   [32m 16  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m 10db  [33m  no         [0m
-   [32m 17  [36m             POCO C75 5G[35m*  [32m  1  [33m WPA     [31m  9db  [33m  no         [0m
- [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m17[0m target(s), [32m3[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   [32m  1  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [32m 82db  [32m yes  [32m  2[0m
+   [32m  2  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 68db  [32m yes         [0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 37db  [33m  no  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m3[0m target(s), [32m3[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
    ---  -------------------------  ---  -----    ----  ---  ------[0m
-   [32m  1  [33m     (70:97:41:E9:6E:37)[35m   [32m  6  [33m WPA     [32m 99db  [33m  no  [32m  1[0m
-   [32m  2  [33m     (00:25:00:FF:94:73)[35m   [32m -1  [33m WPA     [32m 99db  [33m  no  [32m  1[0m
-   [32m  3  [36m                  Hostel[35m   [32m  6  [0m OPN     [31m 21db  [33m  no         [0m
-   [32m  4  [36m             JioFiber-4g[35m   [32m  2  [33mWPA2[33m-P   [31m 18db  [32m yes         [0m
-   [32m  5  [36m         Suresh desai-4g[35m   [32m  4  [33mWPA2[33m-P   [31m 14db  [32m yes         [0m
-   [32m  6  [36m               AbhiRuchi[35m   [32m  6  [33mWPA2[33m-P   [31m 14db  [33m  no         [0m
-   [32m  7  [36m               Pramya_5G[35m   [32m  1  [33mWPA2[33m-P   [31m 13db  [33m  no         [0m
-   [32m  8  [36m                  Hostel[35m   [32m 11  [0m OPN     [31m 12db  [33m  no         [0m
-   [32m  9  [36m           Gurao Jio_EXT[35m   [32m 11  [33mWPA2[33m-P   [31m 12db  [33m  no         [0m
-   [32m 10  [36m          JioFiber-4AqKe[35m   [32m  6  [33mWPA2[33m-P   [31m 12db  [33m  no         [0m
-   [32m 11  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m 11db  [33m  no         [0m
-   [32m 12  [36m        Airtel_priy_2043[35m   [32m 11  [33mWPA2[33m-P   [31m 11db  [33m  no         [0m
-   [32m 13  [36m          JioFiber-XJ69S[35m   [32m 11  [33mWPA2[33m-P   [31m 11db  [33m  no         [0m
-   [32m 14  [36m             Krish the 5[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [33m  no         [0m
-   [32m 15  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m 10db  [33m  no         [0m
-   [32m 16  [36m             POCO C75 5G[35m*  [32m  1  [33m WPA     [31m  9db  [33m  no         [0m
-   [32m 17  [36m                  Jenam [35m   [32m 13  [33mWPA2[33m-P   [31m  9db  [33m  no  [32m  1[0m
- [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m17[0m target(s), [32m3[0m client(s). [33mCtrl+C[0m when ready 6
-[H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 66db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 36db  [33m  no  [32m  1[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 25db  [32m yes  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m3[0m target(s), [32m3[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
    ---  -------------------------  ---  -----    ----  ---  ------[0m
-   [32m  1  [33m     (70:97:41:E9:6E:37)[35m   [32m  6  [33m WPA     [32m 99db  [33m  no  [32m  1[0m
-   [32m  2  [33m     (00:25:00:FF:94:73)[35m   [32m -1  [33m WPA     [32m 99db  [33m  no  [32m  1[0m
-   [32m  3  [36m                  Hostel[35m   [32m  6  [0m OPN     [31m 21db  [33m  no         [0m
-   [32m  4  [36m             JioFiber-4g[35m   [32m  2  [33mWPA2[33m-P   [31m 18db  [32m yes         [0m
-   [32m  5  [36m         Suresh desai-4g[35m   [32m  4  [33mWPA2[33m-P   [31m 14db  [32m yes         [0m
-   [32m  6  [36m               Pramya_5G[35m   [32m  1  [33mWPA2[33m-P   [31m 13db  [33m  no         [0m
-   [32m  7  [36m               AbhiRuchi[35m   [32m  6  [33mWPA2[33m-P   [31m 13db  [33m  no         [0m
-   [32m  8  [36m                  Hostel[35m   [32m 11  [0m OPN     [31m 12db  [33m  no         [0m
-   [32m  9  [36m          JioFiber-4AqKe[35m   [32m  6  [33mWPA2[33m-P   [31m 12db  [33m  no         [0m
-   [32m 10  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m 11db  [33m  no         [0m
-   [32m 11  [36m          JioFiber-XJ69S[35m   [32m 11  [33mWPA2[33m-P   [31m 11db  [33m  no         [0m
-   [32m 12  [36m             Krish the 5[35m   [32m 11  [33mWPA2[33m-P   [31m 11db  [33m  no         [0m
-   [32m 13  [36m        Airtel_priy_2043[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [33m  no         [0m
-   [32m 14  [36m             POCO C75 5G[35m*  [32m  1  [33m WPA     [31m  9db  [33m  no         [0m
-   [32m 15  [36m           Gurao Jio_EXT[35m   [32m 11  [33mWPA2[33m-P   [31m  9db  [33m  no         [0m
-   [32m 16  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m  9db  [33m  no         [0m
-   [32m 17  [36m                  Jenam [35m   [32m 13  [33mWPA2[33m-P   [31m  8db  [33m  no  [32m  1[0m
- [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m17[0m target(s), [32m3[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 66db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 36db  [33m  no  [32m  1[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 25db  [32m yes  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m3[0m target(s), [32m3[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
    ---  -------------------------  ---  -----    ----  ---  ------[0m
-   [32m  1  [33m     (70:97:41:E9:6E:37)[35m   [32m  6  [33m WPA     [32m 99db  [33m  no  [32m  1[0m
-   [32m  2  [33m     (00:25:00:FF:94:73)[35m   [32m -1  [33m WPA     [32m 99db  [33m  no  [32m  1[0m
-   [32m  3  [33m     (8C:A3:99:5D:24:46)[35m   [32m  2  [33m WPA     [32m 99db  [33m  no         [0m
-   [32m  4  [36m                  Hostel[35m   [32m  6  [0m OPN     [31m 21db  [33m  no         [0m
-   [32m  5  [36m             JioFiber-4g[35m   [32m  2  [33mWPA2[33m-P   [31m 19db  [32m yes         [0m
-   [32m  6  [36m               Pramya_5G[35m   [32m  1  [33mWPA2[33m-P   [31m 13db  [33m  no         [0m
-   [32m  7  [36m         Suresh desai-4g[35m   [32m  4  [33mWPA2[33m-P   [31m 13db  [32m yes         [0m
-   [32m  8  [36m               AbhiRuchi[35m   [32m  6  [33mWPA2[33m-P   [31m 13db  [33m  no         [0m
-   [32m  9  [36m                  Hostel[35m   [32m 11  [0m OPN     [31m 12db  [33m  no         [0m
-   [32m 10  [36m          JioFiber-4AqKe[35m   [32m  6  [33mWPA2[33m-P   [31m 12db  [33m  no         [0m
-   [32m 11  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m 11db  [33m  no         [0m
-   [32m 12  [36m          JioFiber-XJ69S[35m   [32m 11  [33mWPA2[33m-P   [31m 11db  [33m  no         [0m
-   [32m 13  [36m             Krish the 5[35m   [32m 11  [33mWPA2[33m-P   [31m 11db  [33m  no         [0m
-   [32m 14  [36m        Airtel_priy_2043[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [33m  no         [0m
-   [32m 15  [36m             POCO C75 5G[35m*  [32m  1  [33m WPA     [31m  9db  [33m  no         [0m
-   [32m 16  [36m           Gurao Jio_EXT[35m   [32m 11  [33mWPA2[33m-P   [31m  9db  [33m  no         [0m
-   [32m 17  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m  9db  [33m  no         [0m
-   [32m 18  [36m                  Jenam [35m   [32m 13  [33mWPA2[33m-P   [31m  8db  [33m  no  [32m  1[0m
- [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m18[0m target(s), [32m3[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 68db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 39db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 25db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m  9db  [32m yes         [0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m4[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
    ---  -------------------------  ---  -----    ----  ---  ------[0m
-   [32m  1  [33m     (70:97:41:E9:6E:37)[35m   [32m  6  [33m WPA     [32m 99db  [33m  no  [32m  1[0m
-   [32m  2  [33m     (00:25:00:FF:94:73)[35m   [32m -1  [33m WPA     [32m 99db  [33m  no  [32m  1[0m
-   [32m  3  [33m     (8C:A3:99:5D:24:46)[35m   [32m  2  [33m WPA     [32m 99db  [33m  no         [0m
-   [32m  4  [36m                  Hostel[35m   [32m  6  [0m OPN     [31m 20db  [33m  no         [0m
-   [32m  5  [36m             JioFiber-4g[35m   [32m  2  [33mWPA2[33m-P   [31m 18db  [32m yes         [0m
-   [32m  6  [36m               AbhiRuchi[35m   [32m  6  [33mWPA2[33m-P   [31m 14db  [33m  no         [0m
-   [32m  7  [36m               Pramya_5G[35m   [32m  1  [33mWPA2[33m-P   [31m 13db  [33m  no         [0m
-   [32m  8  [36m         Suresh desai-4g[35m   [32m  4  [33mWPA2[33m-P   [31m 13db  [32m yes         [0m
-   [32m  9  [36m                  Jenam [35m   [32m 13  [33mWPA2[33m-P   [31m 12db  [33m  no  [32m  1[0m
-   [32m 10  [36m                  Hostel[35m   [32m 11  [0m OPN     [31m 12db  [33m  no         [0m
-   [32m 11  [36m        Airtel_priy_2043[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [33m  no         [0m
-   [32m 12  [36m          JioFiber-XJ69S[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [33m  no         [0m
-   [32m 13  [36m             Krish the 5[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [33m  no         [0m
-   [32m 14  [36m             POCO C75 5G[35m*  [32m  1  [33m WPA     [31m  9db  [33m  no         [0m
-   [32m 15  [36m           Gurao Jio_EXT[35m   [32m 11  [33mWPA2[33m-P   [31m  9db  [33m  no         [0m
-   [32m 16  [36m          JioFiber-4AqKe[35m   [32m  6  [33mWPA2[33m-P   [31m  9db  [33m  no         [0m
-   [32m 17  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m  9db  [33m  no         [0m
-   [32m 18  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m  8db  [33m  no         [0m
- [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m18[0m target(s), [32m3[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 68db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 39db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 26db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m  9db  [32m yes         [0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m4[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
    ---  -------------------------  ---  -----    ----  ---  ------[0m
-   [32m  1  [33m     (70:97:41:E9:6E:37)[35m   [32m  6  [33m WPA     [32m 99db  [33m  no  [32m  1[0m
-   [32m  2  [33m     (00:25:00:FF:94:73)[35m   [32m -1  [33m WPA     [32m 99db  [33m  no  [32m  1[0m
-   [32m  3  [33m     (8C:A3:99:5D:24:46)[35m   [32m  2  [33m WPA     [32m 99db  [33m  no         [0m
-   [32m  4  [36m                  Hostel[35m   [32m  6  [0m OPN     [31m 20db  [33m  no         [0m
-   [32m  5  [36m             JioFiber-4g[35m   [32m  2  [33mWPA2[33m-P   [31m 18db  [32m yes         [0m
-   [32m  6  [36m         Suresh desai-4g[35m   [32m  4  [33mWPA2[33m-P   [31m 14db  [32m yes         [0m
-   [32m  7  [36m               AbhiRuchi[35m   [32m  6  [33mWPA2[33m-P   [31m 14db  [33m  no         [0m
-   [32m  8  [36m               Pramya_5G[35m   [32m  1  [33mWPA2[33m-P   [31m 13db  [33m  no         [0m
-   [32m  9  [36m                  Jenam [35m   [32m 13  [33mWPA2[33m-P   [31m 12db  [33m  no  [32m  1[0m
-   [32m 10  [36m                  Hostel[35m   [32m 11  [0m OPN     [31m 12db  [33m  no         [0m
-   [32m 11  [36m          JioFiber-XJ69S[35m   [32m 11  [33mWPA2[33m-P   [31m 11db  [33m  no         [0m
-   [32m 12  [36m             POCO C75 5G[35m*  [32m  1  [33m WPA     [31m  9db  [33m  no         [0m
-   [32m 13  [36m             Krish the 5[35m   [32m 11  [33mWPA2[33m-P   [31m  9db  [33m  no         [0m
-   [32m 14  [36m           Gurao Jio_EXT[35m   [32m 11  [33mWPA2[33m-P   [31m  9db  [33m  no         [0m
-   [32m 15  [36m          JioFiber-4AqKe[35m   [32m  6  [33mWPA2[33m-P   [31m  9db  [33m  no         [0m
-   [32m 16  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m  9db  [33m  no         [0m
-   [32m 17  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m  8db  [33m  no         [0m
-   [32m 18  [36m        Airtel_priy_2043[35m   [32m 11  [33mWPA2[33m-P   [31m  8db  [33m  no         [0m
- [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m18[0m target(s), [32m3[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   [32m  1  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [32m 82db  [32m yes  [32m  2[0m
+   [32m  2  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 68db  [32m yes         [0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 39db  [33m  no  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m  9db  [32m yes         [0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m4[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
    ---  -------------------------  ---  -----    ----  ---  ------[0m
-   [32m  1  [33m     (70:97:41:E9:6E:37)[35m   [32m  6  [33m WPA     [32m 99db  [33m  no  [32m  1[0m
-   [32m  2  [33m     (00:25:00:FF:94:73)[35m   [32m -1  [33m WPA     [32m 99db  [33m  no  [32m  1[0m
-   [32m  3  [33m     (8C:A3:99:5D:24:46)[35m   [32m  2  [33m WPA     [32m 99db  [33m  no         [0m
-   [32m  4  [36m                  Hostel[35m   [32m  6  [0m OPN     [31m 21db  [33m  no         [0m
-   [32m  5  [36m             JioFiber-4g[35m   [32m  2  [33mWPA2[33m-P   [31m 17db  [32m yes         [0m
-   [32m  6  [36m         Suresh desai-4g[35m   [32m  4  [33mWPA2[33m-P   [31m 14db  [32m yes         [0m
-   [32m  7  [36m               AbhiRuchi[35m   [32m  6  [33mWPA2[33m-P   [31m 14db  [33m  no         [0m
-   [32m  8  [36m                  Jenam [35m   [32m 13  [33mWPA2[33m-P   [31m 12db  [33m  no  [32m  1[0m
-   [32m  9  [36m                  Hostel[35m   [32m 11  [0m OPN     [31m 12db  [33m  no         [0m
-   [32m 10  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m 11db  [33m  no         [0m
-   [32m 11  [36m          JioFiber-XJ69S[35m   [32m 11  [33mWPA2[33m-P   [31m 11db  [33m  no         [0m
-   [32m 12  [36m             POCO C75 5G[35m*  [32m  1  [33m WPA     [31m 10db  [33m  no         [0m
-   [32m 13  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m 10db  [33m  no         [0m
-   [32m 14  [36m        Airtel_priy_2043[35m   [32m 11  [33mWPA2[33m-P   [31m  9db  [33m  no         [0m
-   [32m 15  [36m             Krish the 5[35m   [32m 11  [33mWPA2[33m-P   [31m  9db  [33m  no         [0m
-   [32m 16  [36m           Gurao Jio_EXT[35m   [32m 11  [33mWPA2[33m-P   [31m  9db  [33m  no         [0m
-   [32m 17  [36m          JioFiber-4AqKe[35m   [32m  6  [33mWPA2[33m-P   [31m  9db  [33m  no         [0m
-   [32m 18  [36m               Pramya_5G[35m   [32m  1  [33mWPA2[33m-P   [31m  8db  [33m  no         [0m
- [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m18[0m target(s), [32m3[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   [32m  1  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [32m 82db  [32m yes  [32m  2[0m
+   [32m  2  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 68db  [32m yes         [0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 40db  [33m  no  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
    ---  -------------------------  ---  -----    ----  ---  ------[0m
-   [32m  1  [33m     (70:97:41:E9:6E:37)[35m   [32m  6  [33m WPA     [32m 99db  [33m  no  [32m  1[0m
-   [32m  2  [33m     (00:25:00:FF:94:73)[35m   [32m -1  [33m WPA     [32m 99db  [33m  no  [32m  1[0m
-   [32m  3  [33m     (8C:A3:99:5D:24:46)[35m   [32m  2  [33m WPA     [32m 99db  [33m  no         [0m
-   [32m  4  [36m                  Hostel[35m   [32m  6  [0m OPN     [31m 21db  [33m  no         [0m
-   [32m  5  [36m             JioFiber-4g[35m   [32m  2  [33mWPA2[33m-P   [31m 17db  [32m yes         [0m
-   [32m  6  [36m         Suresh desai-4g[35m   [32m  4  [33mWPA2[33m-P   [31m 14db  [32m yes         [0m
-   [32m  7  [36m               AbhiRuchi[35m   [32m  6  [33mWPA2[33m-P   [31m 14db  [33m  no         [0m
-   [32m  8  [36m                  Jenam [35m   [32m 13  [33mWPA2[33m-P   [31m 12db  [33m  no  [32m  1[0m
-   [32m  9  [36m                  Hostel[35m   [32m 11  [0m OPN     [31m 12db  [33m  no         [0m
-   [32m 10  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m 11db  [33m  no         [0m
-   [32m 11  [36m          JioFiber-XJ69S[35m   [32m 11  [33mWPA2[33m-P   [31m 11db  [33m  no         [0m
-   [32m 12  [36m             POCO C75 5G[35m*  [32m  1  [33m WPA     [31m 10db  [33m  no         [0m
-   [32m 13  [36m                  Hostel[35m   [32m  1  [0m OPN     [31m 10db  [33m  no         [0m
-   [32m 14  [36m        Airtel_priy_2043[35m   [32m 11  [33mWPA2[33m-P   [31m  9db  [33m  no         [0m
-   [32m 15  [36m             Krish the 5[35m   [32m 11  [33mWPA2[33m-P   [31m  9db  [33m  no         [0m
-   [32m 16  [36m           Gurao Jio_EXT[35m   [32m 11  [33mWPA2[33m-P   [31m  9db  [33m  no         [0m
-   [32m 17  [36m          JioFiber-4AqKe[35m   [32m  6  [33mWPA2[33m-P   [31m  9db  [33m  no         [0m
-   [32m 18  [36m               Pramya_5G[35m   [32m  1  [33mWPA2[33m-P   [31m  8db  [33m  no         [0m
- [0m[2m[[0m[32m+[0m[2m][0m Select target(s) ([32m1-18[0m) separated by commas, dashes or [32mall[0m: 
- [0m[2m[[0m[32m+[0m[2m][0m ([32m1[0m/[32m1[0m) Starting attacks against [36mA8:DA:0C:0D:E8:D2[0m ([36mSuresh desai-4g[0m)
- [0m[2m[[0m[32m+[0m[2m][0m [32m[36mSuresh desai-4g[0m[0m ([36m14db[0m) [32mWPS [36mPixie-Dust[0m: [0m[[33m5m0s[0m] Waiting for target to appear...  [0m[2m[[0m[32m+[0m[2m][0m [32m[36mSuresh desai-4g[0m[0m ([36m14db[0m) [32mWPS [36mPixie-Dust[0m: [0m[[33m3m59s[0m] [31mFailed: [33mTarget timeout: Target did not appear after 60 seconds, target may be out of range or turned off[0m 
-  [33m[[31m![33m][0m [31mUnexpected Error[0m: 'NoneType' object has no attribute 'poll'
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 68db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 38db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 26db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 69db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 38db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 26db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 40db  [33m  no  [32m  2[0m
+   [32m  2  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 25db  [32m yes  [32m  2[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [31m 16db  [32m yes         [0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 40db  [33m  no  [32m  2[0m
+   [32m  2  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 26db  [32m yes  [32m  2[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [31m 16db  [32m yes         [0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 40db  [33m  no  [32m  2[0m
+   [32m  2  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 26db  [32m yes  [32m  2[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [31m 15db  [32m yes         [0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [32m 81db  [32m yes  [32m  2[0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 40db  [33m  no  [32m  2[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [31m 15db  [32m yes         [0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [32m 81db  [32m yes  [32m  2[0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 40db  [33m  no  [32m  2[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [31m 15db  [32m yes         [0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 40db  [33m  no  [32m  2[0m
+   [32m  2  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 27db  [32m yes  [32m  2[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [31m 15db  [32m yes         [0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 40db  [33m  no  [32m  2[0m
+   [32m  2  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 27db  [32m yes  [32m  2[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [31m 15db  [32m yes         [0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 40db  [33m  no  [32m  2[0m
+   [32m  2  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 27db  [32m yes  [32m  2[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [31m 15db  [32m yes         [0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+   [32m  2  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 28db  [32m yes  [32m  2[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [31m 15db  [32m yes         [0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+   [32m  2  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 28db  [32m yes  [32m  2[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [31m 15db  [32m yes         [0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 45db  [33m  no  [32m  2[0m
+   [32m  2  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 28db  [32m yes  [32m  2[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [31m 15db  [32m yes         [0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 45db  [33m  no  [32m  2[0m
+   [32m  2  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 27db  [32m yes  [32m  2[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [31m 15db  [32m yes         [0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 43db  [33m  no  [32m  2[0m
+   [32m  2  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 27db  [32m yes  [32m  2[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [31m 15db  [32m yes         [0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 43db  [33m  no  [32m  2[0m
+   [32m  2  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 28db  [32m yes  [32m  2[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [31m 15db  [32m yes         [0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 43db  [33m  no  [32m  2[0m
+   [32m  2  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 28db  [32m yes  [32m  2[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [31m 15db  [32m yes         [0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [32m 82db  [32m yes  [32m  2[0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [31m 15db  [32m yes         [0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+   [32m  2  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 26db  [32m yes  [32m  2[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [31m 15db  [32m yes         [0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 67db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 40db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 26db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 67db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 40db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 27db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 67db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 43db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 27db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 67db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 43db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 28db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [32m 83db  [32m yes  [32m  2[0m
+   [32m  2  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 67db  [32m yes         [0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 43db  [33m  no  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [32m 83db  [32m yes  [32m  2[0m
+   [32m  2  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 41db  [33m  no  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 41db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 27db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 41db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 27db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 41db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 29db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 41db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 29db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 10db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 30db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 11db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 28db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m 11db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  2  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes  [32m  1[0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+   [32m  4  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 28db  [32m yes  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  2  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes  [32m  1[0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+   [32m  4  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 28db  [32m yes  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [32m 83db  [32m yes  [32m  2[0m
+   [32m  2  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  3  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes  [32m  1[0m
+   [32m  4  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [32m 83db  [32m yes  [32m  2[0m
+   [32m  2  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes  [32m  1[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 63db  [32m yes         [0m
+   [32m  4  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes  [32m  1[0m
+   [32m  2  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 63db  [32m yes         [0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 43db  [33m  no  [32m  2[0m
+   [32m  4  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 28db  [32m yes  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [32m 84db  [32m yes  [32m  2[0m
+   [32m  2  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes  [32m  1[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 63db  [32m yes         [0m
+   [32m  4  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 43db  [33m  no  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes  [32m  1[0m
+   [32m  2  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 63db  [32m yes         [0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 41db  [33m  no  [32m  2[0m
+   [32m  4  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 26db  [32m yes  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes  [32m  1[0m
+   [32m  2  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 63db  [32m yes         [0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 43db  [33m  no  [32m  2[0m
+   [32m  4  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 27db  [32m yes  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 70db  [32m yes  [32m  1[0m
+   [32m  2  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 63db  [32m yes         [0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+   [32m  4  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 27db  [32m yes  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [32m 84db  [32m yes  [32m  2[0m
+   [32m  2  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 70db  [32m yes  [32m  1[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 63db  [32m yes         [0m
+   [32m  4  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [32m 84db  [32m yes  [32m  2[0m
+   [32m  2  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 70db  [32m yes  [32m  1[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 63db  [32m yes         [0m
+   [32m  4  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [32m 84db  [32m yes  [32m  2[0m
+   [32m  2  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 70db  [32m yes  [32m  1[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 63db  [32m yes         [0m
+   [32m  4  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [32m 84db  [32m yes  [32m  2[0m
+   [32m  2  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 70db  [32m yes  [32m  1[0m
+   [32m  3  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 63db  [32m yes         [0m
+   [32m  4  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 70db  [32m yes  [32m  1[0m
+   [32m  2  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+   [32m  4  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 30db  [32m yes  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 70db  [32m yes  [32m  1[0m
+   [32m  2  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+   [32m  4  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 30db  [32m yes  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 70db  [32m yes  [32m  1[0m
+   [32m  2  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+   [32m  4  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 30db  [32m yes  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 70db  [32m yes  [32m  1[0m
+   [32m  2  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 41db  [33m  no  [32m  2[0m
+   [32m  4  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 30db  [32m yes  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 70db  [32m yes  [32m  1[0m
+   [32m  2  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 41db  [33m  no  [32m  2[0m
+   [32m  4  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 30db  [32m yes  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 70db  [32m yes  [32m  1[0m
+   [32m  2  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+   [32m  4  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 30db  [32m yes  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 70db  [32m yes  [32m  1[0m
+   [32m  2  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+   [32m  4  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 30db  [32m yes  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [32m 70db  [32m yes  [32m  1[0m
+   [32m  2  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  3  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+   [32m  4  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 30db  [32m yes  [32m  2[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 30db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m  8db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 30db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m  8db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 30db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m  8db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 41db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 30db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m  8db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 41db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 30db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m  8db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 40db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 28db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m  8db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 40db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 28db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m  8db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Scanning. Found [32m4[0m target(s), [32m5[0m client(s). [33mCtrl+C[0m when ready [H[2J[3J[0m[2m   NUM                      ESSID   CH  ENCR     PWR   WPS  CLIENT
+   ---  -------------------------  ---  -----    ----  ---  ------[0m
+   [32m  1  [36m         AirFiber-heN7Ac[35m   [32m 11  [33mWPA2[33m-P   [32m 65db  [32m yes         [0m
+   [32m  2  [36m       Galaxy M53 5G168A[35m   [32m  6  [33mWPA2[33m-P   [33m 42db  [33m  no  [32m  2[0m
+   [32m  3  [36m        Airtel_vasa_1155[35m   [32m  1  [33mWPA2[33m-P   [31m 28db  [32m yes  [32m  2[0m
+   [32m  4  [36m         AirFiber-Kooci7[35m   [32m 11  [33mWPA2[33m-P   [31m  8db  [32m yes  [32m  1[0m
+ [0m[2m[[0m[32m+[0m[2m][0m Select target(s) ([32m1-4[0m) separated by commas, dashes or [32mall[0m: 
+ [33m[[31m![33m][0m [31mUnexpected Error[0m: 
+
+ [33m[[31m![33m][0m [31mError: [33m
+
+ [33m[[31m![33m][0m [33mFull stack trace below
+
+ [33m[[31m![33m][0m    Traceback (most recent call last):
+ [33m[[31m![33m][0m [36m   [0mFile "/usr/lib/python3/dist-packages/wifite/wifite.py", line 121, in main
+ [33m[[31m![33m][0m [36m       wifite.start()
+ [33m[[31m![33m][0m [36m       ~~~~~~~~~~~~^^
+ [33m[[31m![33m][0m [36m   [0mFile "/usr/lib/python3/dist-packages/wifite/wifite.py", line 65, in start
+ [33m[[31m![33m][0m [36m       self.scan_and_attack()
+ [33m[[31m![33m][0m [36m       ~~~~~~~~~~~~~~~~~~~~^^
+ [33m[[31m![33m][0m [36m   [0mFile "/usr/lib/python3/dist-packages/wifite/wifite.py", line 91, in scan_and_attack
+ [33m[[31m![33m][0m [36m       targets = s.select_targets()
+ [33m[[31m![33m][0m [36m   [0mFile "/usr/lib/python3/dist-packages/wifite/util/scanner.py", line 251, in select_targets
+ [33m[[31m![33m][0m [36m       return self._prompt_user_for_targets()
+ [33m[[31m![33m][0m [36m              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+ [33m[[31m![33m][0m [36m   [0mFile "/usr/lib/python3/dist-packages/wifite/util/scanner.py", line 292, in _prompt_user_for_targets
+ [33m[[31m![33m][0m [36m       user_input = input()
+ [33m[[31m![33m][0m [36m   EOFError
+
+ [33m[[31m![33m][0m [31mExiting[0m
+

@@ -541,6 +541,7 @@ const COMMANDS = [
     { label: 'Theme: Flight Deck (Aero Dark)', cat: 'Appearance', run: () => setTheme('titanium') },
     { label: 'Toggle Table Density (Compact / Comfortable)', cat: 'Appearance', run: () => toggleTableDensity() },
     { label: 'Export Full Audit Package (PDF/HTML/JSON/MD/CSV)', cat: 'Reports', run: () => quickGenerateReport() },
+    { label: 'Launch Wifite Terminal (sudo wifite)', cat: 'RF', run: () => openWifiteModal(false) },
     { label: 'Replay Latest Capture in Sniffer', cat: 'Demo', run: () => replayFirstAvailableCapture() },
     { label: 'Scan Wireless Access Points', cat: 'RF Ops', run: () => { switchView('rf'); rfScanAps(); } },
     { label: 'Discover Subnet Hosts', cat: 'MITM', run: () => { switchView('mitm'); discoverSubnetHosts(); } },
@@ -756,7 +757,7 @@ function focusPipelineStage(stageNum) {
 function runPipelineEnvCheck() { const b = document.getElementById('btnP1Audit'); if (b) { b.disabled = true; b.textContent = 'Auditing...'; } socket.emit('run_env_check'); }
 function directToStage4() { if (!appState.selectedIface) { showToast('Adapter Required', 'Select a network interface first.', 'warning'); return; } socket.emit('select_interface', { iface: appState.selectedIface }); focusPipelineStage(4); }
 function scanPipelineNetworks() { if (!appState.selectedIface) { showToast('Adapter Required', 'Lock an interface in Stage 1 first.', 'warning'); return; } document.getElementById('p2Networks').innerHTML = '<div class="vx-empty">Scanning spectrum...</div>'; socket.emit('scan_networks'); }
-function runPipelineWifite() { if (!appState.selectedIface) { showToast('Adapter Required', 'Lock a wireless adapter first.', 'warning'); return; } clearMiniTerm('p2Terminal'); const b = document.getElementById('btnP2Wifite'); if (b) { b.disabled = true; b.textContent = 'Running...'; } appState.runningFlags.pipeline = true; updateSidebarPulse(); socket.emit('run_wifite'); }
+function runPipelineWifite() { openWifiteModal(true); }
 function sendPipelineInput(id) { const el = document.getElementById(id); const t = el?.value.trim(); if (!t) return; socket.emit('send_input', { text: t }); el.value = ''; }
 function connectPipelineNetwork() {
     const ssid = document.getElementById('p3InputSsid').value.trim();
@@ -3015,6 +3016,191 @@ document.addEventListener('keydown', (e) => {
 document.getElementById('cmdPaletteInput')?.addEventListener('input', (e) => { appState.cmdActiveIdx = 0; renderCmdList(e.target.value); });
 ['cmdPaletteBackdrop','briefBackdrop','reportBackdrop'].forEach((id) => {
     document.getElementById(id)?.addEventListener('click', (e) => { if (e.target.id === id) e.target.classList.remove('open'); });
+});
+
+// ─── Real Interactive Wifite PTY Terminal (xterm.js) ────────────────
+let _wifiteTerm = null;
+let _wifiteFit = null;
+let _wifiteResizeObs = null;
+let _wifiteRunning = false;
+
+function _ensureWifiteTerm() {
+    if (_wifiteTerm) return _wifiteTerm;
+    const container = document.getElementById('wifiteXtermContainer');
+    if (!container || typeof Terminal === 'undefined') {
+        showToast('Terminal Unavailable', 'xterm.js assets did not load.', 'error');
+        return null;
+    }
+    const term = new Terminal({
+        cursorBlink: true,
+        fontFamily: '"JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, monospace',
+        fontSize: 13,
+        lineHeight: 1.24,
+        scrollback: 5000,
+        convertEol: false,
+        theme: {
+            background: '#0B0D12',
+            foreground: '#E5E7EB',
+            cursor: '#4F8CFF',
+            cursorAccent: '#0B0D12',
+            selectionBackground: 'rgba(79, 140, 255, 0.35)',
+            black: '#111317',
+            red: '#F87171',
+            green: '#34D399',
+            yellow: '#FBBF24',
+            blue: '#60A5FA',
+            magenta: '#C084FC',
+            cyan: '#38BDF8',
+            white: '#E5E7EB',
+            brightBlack: '#6B7280',
+            brightRed: '#FCA5A5',
+            brightGreen: '#6EE7B7',
+            brightYellow: '#FDE68A',
+            brightBlue: '#93C5FD',
+            brightMagenta: '#D8B4FE',
+            brightCyan: '#7DD3FC',
+            brightWhite: '#F9FAFB',
+        },
+    });
+    const fitAddon = (window.FitAddon && window.FitAddon.FitAddon) ? new window.FitAddon.FitAddon() : null;
+    if (fitAddon) term.loadAddon(fitAddon);
+    term.open(container);
+    if (fitAddon) {
+        try { fitAddon.fit(); } catch (_) {}
+    }
+
+    // Forward every keystroke directly into the real Linux PTY
+    term.onData((data) => {
+        if (_wifiteRunning) socket.emit('wifite_pty_input', { data });
+    });
+
+    // Native Ctrl+C behavior: copy if selection exists, else send SIGINT (\x03) to wifite
+    term.attachCustomKeyEventHandler((ev) => {
+        if (ev.type === 'keydown' && (ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'c') {
+            if (term.hasSelection()) return true; // allow copy
+            if (_wifiteRunning) {
+                ev.preventDefault();
+                socket.emit('wifite_pty_signal', { sig: 'INT' });
+                return false;
+            }
+        }
+        return true;
+    });
+
+    // Auto-resize PTY whenever modal/window resizes
+    if (typeof ResizeObserver !== 'undefined') {
+        _wifiteResizeObs = new ResizeObserver(() => {
+            if (!document.getElementById('wifiteTermBackdrop')?.classList.contains('open')) return;
+            if (fitAddon) {
+                try {
+                    fitAddon.fit();
+                    if (_wifiteRunning) socket.emit('wifite_pty_resize', { cols: term.cols, rows: term.rows });
+                } catch (_) {}
+            }
+        });
+        _wifiteResizeObs.observe(container);
+    }
+
+    term.writeln('\x1b[36m  Vortex Studio · Interactive Wifite PTY Console\x1b[0m');
+    term.writeln('\x1b[90m  Ready. Click "Launch Wifite" to run native interactive `sudo wifite`.\x1b[0m');
+    term.writeln('');
+
+    _wifiteTerm = term;
+    _wifiteFit = fitAddon;
+    return term;
+}
+
+function openWifiteModal(autoStart = false) {
+    const bd = document.getElementById('wifiteTermBackdrop');
+    if (!bd) return;
+    bd.classList.add('open');
+    bd.setAttribute('aria-hidden', 'false');
+    const term = _ensureWifiteTerm();
+    setTimeout(() => {
+        if (_wifiteFit) { try { _wifiteFit.fit(); } catch (_) {} }
+        if (term) term.focus();
+        socket.emit('wifite_pty_status');
+        if (autoStart && !_wifiteRunning) startWifitePty();
+    }, 60);
+}
+
+function minimizeWifiteModal() {
+    const bd = document.getElementById('wifiteTermBackdrop');
+    if (bd) { bd.classList.remove('open'); bd.setAttribute('aria-hidden', 'true'); }
+}
+
+function clearWifiteTerminal() {
+    if (_wifiteTerm) _wifiteTerm.clear();
+}
+
+function startWifitePty() {
+    const term = _ensureWifiteTerm();
+    if (!term) return;
+    if (_wifiteFit) { try { _wifiteFit.fit(); } catch (_) {} }
+    const mode = document.getElementById('wifiteMode')?.value || 'default';
+    const payload = {
+        mode,
+        iface: appState.selectedIface || '',
+        use_hs_dir: Boolean(document.getElementById('wifiteOptHsDir')?.checked),
+        kill_conflicts: Boolean(document.getElementById('wifiteOptKill')?.checked),
+        use_dict: Boolean(document.getElementById('wifiteOptDict')?.checked),
+        extra_args: (document.getElementById('wifiteExtraArgs')?.value || '').trim(),
+        cols: term.cols || 110,
+        rows: term.rows || 32,
+    };
+    term.clear();
+    term.focus();
+    socket.emit('wifite_pty_start', payload);
+}
+
+function sendWifiteSignal(sig) {
+    socket.emit('wifite_pty_signal', { sig });
+    if (_wifiteTerm) _wifiteTerm.focus();
+}
+
+function restoreWifiteWifi() {
+    socket.emit('wifite_restore_wifi', { iface: appState.selectedIface || '' });
+    showToast('Restoring Wi-Fi', 'Stopping monitor interfaces & restarting NetworkManager…', 'info', 3000);
+}
+
+socket.on('wifite_pty_output', (d) => {
+    const term = _ensureWifiteTerm();
+    if (term && d && d.data) term.write(d.data);
+});
+
+socket.on('wifite_pty_status', (d) => {
+    const running = Boolean(d && d.running);
+    _wifiteRunning = running;
+    appState.runningFlags.wifiCapture = running;
+    updateSidebarPulse();
+    const dot = document.getElementById('wifiteTermDot');
+    if (dot) dot.classList.toggle('running', running);
+    const st = document.getElementById('wifiteTermStatus');
+    if (st) {
+        st.className = `vx-pill ${running ? 'vx-pill--ok' : ''}`;
+        st.textContent = running ? 'Running' : 'Idle';
+    }
+    const cmdEl = document.getElementById('wifiteTermCmd');
+    if (cmdEl && d && d.cmd) cmdEl.textContent = `$ ${d.cmd}`;
+    const btn = document.getElementById('btnWifiteLaunch');
+    if (btn) btn.textContent = running ? 'Restart Wifite' : 'Launch Wifite';
+});
+
+socket.on('wifite_pty_exit', (d) => {
+    _wifiteRunning = false;
+    const code = (d && typeof d.code === 'number') ? d.code : 0;
+    const st = document.getElementById('wifiteTermStatus');
+    if (st) {
+        st.className = `vx-pill ${code === 0 ? 'vx-pill--ok' : 'vx-pill--warn'}`;
+        st.textContent = `Exited (${code})`;
+    }
+    if (_wifiteTerm) _wifiteTerm.writeln(`\r\n\x1b[90m[Session exited with code ${code}]\x1b[0m\r\n`);
+    socket.emit('bc_wifi_list_handshakes');
+    refreshWorkspaceInventory();
+});
+
+socket.on('wifite_wifi_restored', () => {
+    showToast('Wi-Fi Restored', 'Managed mode & NetworkManager restored.', 'success', 2800);
 });
 
 // Boot

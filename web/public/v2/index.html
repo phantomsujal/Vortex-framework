@@ -19,8 +19,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/v2/vendor/xterm.css">
     <link rel="stylesheet" href="/v2/css/v2.css">
     <script src="/v2/vendor/socket.io.min.js"></script>
+    <script src="/v2/vendor/xterm.js"></script>
+    <script src="/v2/vendor/addon-fit.js"></script>
 </head>
 <body>
 
@@ -196,6 +199,55 @@
                 </div>
                 <pre class="vx-deep-raw" id="deepRawBody"></pre>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Interactive Wifite Terminal Modal (Real PTY via xterm.js — identical to `sudo wifite`) -->
+<div class="vx-modal-backdrop" id="wifiteTermBackdrop" aria-hidden="true">
+    <div class="vx-modal vx-modal--term" id="wifiteTermModal" role="dialog" aria-label="Interactive Wifite Terminal">
+        <div class="vx-modal__header">
+            <div class="vx-wifite-head">
+                <div class="vx-btn-group" style="gap:8px;">
+                    <span class="vx-wifite-dot" id="wifiteTermDot"></span>
+                    <h3 class="vx-modal__title">Wifite Interactive Terminal</h3>
+                    <span class="vx-pill" id="wifiteTermStatus">Idle</span>
+                    <span class="vx-mono" id="wifiteTermCmd" style="font-size:0.68rem;color:var(--text-3);">$ sudo wifite</span>
+                </div>
+            </div>
+            <div class="vx-btn-group">
+                <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs" onclick="clearWifiteTerminal()">Clear</button>
+                <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs" onclick="minimizeWifiteModal()" title="Keep Wifite running in the background">Minimize</button>
+                <button type="button" class="vx-icon-btn vx-icon-btn--xs" onclick="minimizeWifiteModal()" aria-label="Minimize Wifite terminal">
+                    <svg class="vx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+        <div class="vx-wifite-toolbar">
+            <select id="wifiteMode" class="vx-select vx-select--xs" title="Wifite launch mode">
+                <option value="default">Default (sudo wifite)</option>
+                <option value="iface">Selected Adapter (-i)</option>
+                <option value="pmkid">PMKID Only (--pmkid)</option>
+                <option value="wps">WPS Only (--wps-only)</option>
+                <option value="wpa">WPA Only (--wpa)</option>
+            </select>
+            <label class="vx-wifite-chk"><input type="checkbox" id="wifiteOptHsDir" checked> <span>--hs-dir workspace/handshakes</span></label>
+            <label class="vx-wifite-chk"><input type="checkbox" id="wifiteOptKill"> <span>--kill</span></label>
+            <label class="vx-wifite-chk"><input type="checkbox" id="wifiteOptDict"> <span>--dict rockyou</span></label>
+            <input id="wifiteExtraArgs" class="vx-input vx-input--xs" placeholder="Extra flags (e.g. -c 6 --nodeauths)" style="width:185px;">
+            <div class="vx-btn-group" style="margin-left:auto;">
+                <button type="button" class="vx-btn vx-btn--primary vx-btn--xs" id="btnWifiteLaunch" onclick="startWifitePty()">Launch Wifite</button>
+                <button type="button" class="vx-btn vx-btn--warn vx-btn--xs" id="btnWifiteCtrlC" onclick="sendWifiteSignal('INT')" title="Send Ctrl+C to stop scanning and open target selection (exact terminal behavior)">Send Ctrl+C</button>
+                <button type="button" class="vx-btn vx-btn--danger vx-btn--xs" onclick="sendWifiteSignal('KILL')">Kill</button>
+                <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs" onclick="restoreWifiteWifi()" title="Stop *mon monitor interfaces and restart NetworkManager">Restore Wi-Fi</button>
+            </div>
+        </div>
+        <div class="vx-wifite-xterm-wrap">
+            <div id="wifiteXtermContainer" class="vx-wifite-xterm"></div>
+        </div>
+        <div class="vx-wifite-foot">
+            <span>Type directly inside the terminal (target number, <code>all</code>, <code>y</code>/<code>n</code>, arrows, Enter).</span>
+            <span>Press <strong>Ctrl+C</strong> (or click <strong>Send Ctrl+C</strong>) during scan to jump straight to target selection.</span>
         </div>
     </div>
 </div>
@@ -505,7 +557,7 @@
                         <div class="vx-btn-group">
                             <button class="vx-btn vx-btn--ghost vx-btn--sm" onclick="openBrief(2)">Protocol Brief</button>
                             <button class="vx-btn vx-btn--ghost vx-btn--sm" onclick="scanPipelineNetworks()">Scan Wi-Fi</button>
-                            <button class="vx-btn vx-btn--primary vx-btn--sm" id="btnP2Wifite" onclick="runPipelineWifite()">Deploy Wifite</button>
+                            <button class="vx-btn vx-btn--primary vx-btn--sm" id="btnP2Wifite" onclick="openWifiteModal(true)">Launch Wifite (PTY)</button>
                             <button class="vx-btn vx-btn--danger vx-btn--sm" onclick="stopPipelineProcess()">Stop</button>
                         </div>
                     </div>
@@ -652,6 +704,7 @@
                                 <span class="vx-card__title">Wireless Spectrum</span>
                                 <div class="vx-btn-group">
                                     <input id="rfApSearch" class="vx-input vx-input--sm" placeholder="Filter SSID or BSSID..." oninput="filterRfAccessPoints()">
+                                    <button class="vx-btn vx-btn--ghost vx-btn--sm" id="btnOpenWifiteRf" onclick="openWifiteModal(false)">Wifite Terminal</button>
                                     <button class="vx-btn vx-btn--primary vx-btn--sm" id="btnRfScan" onclick="rfScanAps()">Scan APs</button>
                                 </div>
                             </div>
