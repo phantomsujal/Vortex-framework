@@ -1043,7 +1043,33 @@ function setSnifferSourceMode(mode) {
 function applyLiveFilterPreset(expr) {
     const inp = document.getElementById('mitmBpfFilter');
     if (inp) inp.value = expr;
-    showToast('Filter Ready', expr ? `Filter set to "${expr}". Click Start Live Stream to apply.` : 'Cleared capture filter.', 'info', 2000);
+    if (appState.runningFlags.sniffer && appState.snifferMode === 'live' && appState.selectedIface) {
+        showToast('Filter Applied', expr ? `Restarting live stream with "${expr}"…` : 'Restarting live stream (all traffic)…', 'info', 2200);
+        startPacketSniffer();
+    } else {
+        showToast('Filter Ready', expr ? `Filter set to "${expr}". Click Start Live Stream to apply.` : 'Cleared capture filter.', 'info', 2000);
+    }
+}
+function applyReplayFilterPreset(expr) {
+    const inp = document.getElementById('mitmReplayFilter');
+    if (inp) inp.value = expr;
+    const file = document.getElementById('mitmReplayFile')?.value;
+    if (file && appState.snifferMode === 'replay') {
+        startCaptureReplay();
+    }
+}
+function resetAllPacketFilters() {
+    appState.packetProtoFilter = 'ALL';
+    appState.packetSearch = '';
+    const inp = document.getElementById('pktSearchInput');
+    if (inp) inp.value = '';
+    document.querySelectorAll('.vx-filter-pill').forEach((b) => b.classList.toggle('active', b.dataset.proto === 'ALL'));
+    updateFilterResetButton();
+    rebuildActivePacketView();
+}
+function updateFilterResetButton() {
+    const btn = document.getElementById('btnClearPktFilter');
+    if (btn) btn.style.display = (appState.packetProtoFilter !== 'ALL' || Boolean(appState.packetSearch)) ? 'inline-flex' : 'none';
 }
 function startPacketSniffer() {
     if (!appState.selectedIface) { showToast('Adapter Required', 'Select an interface first.', 'warning'); return; }
@@ -1237,25 +1263,35 @@ function decodePacketHuman(pkt) {
         if (pkt.credential) badges.push({ text: 'CLEARTEXT AUTH', cls: 'vx-feed-badge--danger' });
         layers = ['L2 · Link', 'L3 · IP', 'L4 · TCP/80', 'L7 · HTTP'];
     } else if (bucket === 'TLS') {
+        const wSite = (pkt.web && pkt.web.website) || meta.tls_sni || meta.cert_san || '';
         const sni = meta.tls_sni || '';
+        const pLabel = String(proto || '').toUpperCase().includes('QUIC') ? 'QUIC/HTTP3' : 'TLS';
         if (/client hello/i.test(info)) {
-            headline = sni ? `TLS Client Hello → ${sni}` : 'TLS Client Hello';
+            headline = wSite ? `${pLabel} Client Hello → ${wSite}` : `${pLabel} Client Hello`;
             detail = 'Negotiating encrypted HTTPS session';
-            explanation = sni
-                ? `Host ${src} initiated an encrypted TLS session to "${sni}" (${dst}). The server name (SNI) is visible in cleartext before encryption begins.`
+            explanation = wSite
+                ? `Host ${src} initiated an encrypted HTTPS session to "${wSite}" (${dst}). The server name is visible during the handshake before encryption begins.`
                 : `Host ${src} started a TLS handshake with ${dst} to agree on cipher suites and keys.`;
             badges.push({ text: 'HELLO', cls: '' });
         } else if (/server hello/i.test(info)) {
-            headline = 'TLS Server Hello';
+            headline = wSite ? `${pLabel} Server Hello ← ${wSite}` : `${pLabel} Server Hello`;
             detail = 'Selected cipher suite & certificate';
-            explanation = `Server ${src} replied to ${dst} with its chosen TLS cipher suite and encryption parameters.`;
-        } else if (/application data/i.test(info)) {
-            headline = 'Encrypted TLS Application Data';
-            detail = `${len} B ciphertext payload`;
-            explanation = `Encrypted traffic between ${src} and ${dst}. Contents are protected by TLS.`;
-            noiseKey = `tlsdata|${src}|${dst}`;
+            explanation = `Server ${src}${wSite ? ` (${wSite})` : ''} replied to ${dst} with its chosen TLS cipher suite and encryption parameters.`;
+        } else if (/certificate/i.test(info) && wSite) {
+            headline = `${pLabel} Certificate · ${wSite}`;
+            detail = 'Server identity certificate observed in handshake';
+            explanation = `TLS server certificate identifies ${src} as "${wSite}".`;
+            badges.push({ text: 'CERT', cls: 'vx-feed-badge--ok' });
+        } else if (/application data/i.test(info) || pLabel === 'QUIC/HTTP3') {
+            headline = wSite ? `HTTPS traffic · ${wSite}` : `Encrypted ${pLabel} Data`;
+            detail = `${len} B encrypted payload${pkt.web && pkt.web.resolved_from ? ` · via ${pkt.web.resolved_from}` : ''}`;
+            explanation = `Encrypted HTTPS traffic between ${src} and ${dst}${wSite ? ` (${wSite})` : ''}. Hostname resolved via ${pkt.web?.resolved_from || 'handshake'}.`;
+            noiseKey = `tlsdata|${src}|${dst}|${wSite}`;
+        } else if (wSite) {
+            headline = `${pLabel} · ${wSite}`;
+            detail = info || `${len} B encrypted session`;
         }
-        layers = ['L2 · Link', 'L3 · IP', 'L4 · TCP/443', 'L6/7 · TLS'];
+        layers = ['L2 · Link', 'L3 · IP', pLabel === 'QUIC/HTTP3' ? 'L4 · UDP/443' : 'L4 · TCP/443', `L6/7 · ${pLabel}`];
     } else if (bucket === 'ARP') {
         const whoM = info.match(/Who has\s+([\d.]+)\?\s*Tell\s+([\d.]+)/i);
         const isAtM = info.match(/([\d.]+)\s+is at\s+([0-9a-f:]+)/i);
@@ -1467,6 +1503,39 @@ socket.on('bc_packet', (pkt) => {
     }
     schedulePacketViewRefresh();
 });
+socket.on('bc_host_resolved', (d) => {
+    const ip = (d && d.ip) || '';
+    const hostname = (d && d.hostname) || '';
+    const srcTag = (d && d.source) || 'PTR';
+    if (!ip || !hostname) return;
+    let updated = 0;
+    const patchPkt = (p) => {
+        if (!p || (p.src !== ip && p.dst !== ip)) return;
+        if (!p.web) p.web = {};
+        if (p.web.website) return;
+        const pUp = String(p.proto || '').toUpperCase();
+        const isHttps = pUp.includes('TLS') || pUp.includes('SSL') || pUp.includes('QUIC') || /443/.test(p.info || '');
+        p.web.website = hostname;
+        p.web.resolved_from = srcTag;
+        p.web.is_browser = true;
+        if (!p.web.kind) p.web.kind = isHttps ? 'https' : 'http';
+        if (!p.web.url) p.web.url = `${isHttps ? 'https' : 'http'}://${hostname}/`;
+        appState.retainedPackets.set(String(p.num), p);
+        updated += 1;
+    };
+    appState.packets.forEach(patchPkt);
+    appState.retainedPackets.forEach(patchPkt);
+    if (updated > 0) {
+        const key = hostname.toLowerCase();
+        const prev = appState.visitedWebsites.get(key) || {
+            domain: hostname, count: 0, kind: 'https', lastUrl: `https://${hostname}/`, hasLogin: false,
+        };
+        prev.count += updated;
+        appState.visitedWebsites.set(key, prev);
+        schedulePacketViewRefresh();
+    }
+});
+
 socket.on('bc_sniffer_stats', (d) => {
     const ps = d.proto_stats || {};
     appState.liveStats = {
@@ -1490,25 +1559,39 @@ function getPacketPool() {
 }
 function packetMatchesFilter(pkt) {
     if (appState.packetProtoFilter !== 'ALL') {
-        if (appState.packetProtoFilter === 'WEB') {
-            if (!getPacketWebInfo(pkt).is_browser) return false;
-        } else if (appState.packetProtoFilter === 'CRED') {
+        const f = appState.packetProtoFilter;
+        const pUp = String(pkt.proto || '').toUpperCase();
+        const b = getProtoBucket(pkt.proto);
+        const w = getPacketWebInfo(pkt);
+        if (f === 'WEB') {
+            if (!w.is_browser) return false;
+        } else if (f === 'CRED') {
             if (!pkt.credential) return false;
-        } else if (appState.packetProtoFilter === 'HTTP') {
-            const pUp = String(pkt.proto || '').toUpperCase();
-            if (!((pUp.includes('HTTP') && !pUp.includes('TLS') && !pUp.includes('SSL')) || Boolean(pkt.http && (pkt.http.method || pkt.http.host)))) return false;
-        } else if (appState.packetProtoFilter === '802.11') {
-            if (getProtoBucket(pkt.proto) !== 'WIFI') return false;
-        } else if (appState.packetProtoFilter === 'EAPOL') {
-            if (getProtoBucket(pkt.proto) !== 'EAPOL') return false;
-        } else if (!String(pkt.proto || '').toUpperCase().includes(appState.packetProtoFilter)) {
+        } else if (f === 'HTTP') {
+            const isHttp = (pUp.includes('HTTP') && !pUp.includes('TLS') && !pUp.includes('SSL'))
+                || Boolean(pkt.http && (pkt.http.method || pkt.http.host))
+                || w.kind === 'http' || w.kind === 'login';
+            if (!isHttp) return false;
+        } else if (f === 'TLS') {
+            const isTls = pUp.includes('TLS') || pUp.includes('SSL') || pUp.includes('QUIC') || w.kind === 'https';
+            if (!isTls) return false;
+        } else if (f === 'DNS') {
+            const isDns = pUp.includes('DNS') || pUp.includes('MDNS') || pUp.includes('LLMNR') || Boolean(pkt.meta && pkt.meta.dns_query);
+            if (!isDns) return false;
+        } else if (f === 'UDP') {
+            if (!(pUp.includes('UDP') || pUp.includes('QUIC'))) return false;
+        } else if (f === '802.11') {
+            if (b !== 'WIFI') return false;
+        } else if (f === 'EAPOL') {
+            if (b !== 'EAPOL') return false;
+        } else if (!pUp.includes(f)) {
             return false;
         }
     }
     if (appState.packetSearch) {
         const m = pkt.meta || {};
         const w = getPacketWebInfo(pkt);
-        const extra = `${w.website || ''} ${w.url || ''} ${w.browser || ''} ${m.dns_query || ''} ${m.dns_answer || ''} ${m.tls_sni || ''} ${m.wlan_ssid || ''} ${pkt.http ? `${pkt.http.host || ''} ${pkt.http.method || ''} ${pkt.http.uri || ''} ${pkt.http.body_preview_masked || ''}` : ''}`;
+        const extra = `${w.website || ''} ${w.url || ''} ${w.browser || ''} ${w.resolved_from || ''} ${w.location || ''} ${m.dns_query || ''} ${m.dns_answer || ''} ${m.tls_sni || ''} ${m.cert_san || ''} ${m.location || ''} ${m.wlan_ssid || ''} ${pkt.http ? `${pkt.http.host || ''} ${pkt.http.method || ''} ${pkt.http.uri || ''} ${pkt.http.body_preview_masked || ''}` : ''}`;
         if (!`${pkt.num} ${pkt.src} ${pkt.dst} ${pkt.proto} ${pkt.info} ${extra}`.toLowerCase().includes(appState.packetSearch)) return false;
     }
     return true;
@@ -1554,10 +1637,13 @@ function renderWebTrafficView() {
                 </button>`).join('');
         sitesBar.querySelectorAll('[data-site]').forEach((btn) => {
             btn.addEventListener('click', () => {
-                const dom = btn.getAttribute('data-site') || '';
+                const dom = (btn.getAttribute('data-site') || '').trim();
+                const isSame = appState.packetSearch === dom.toLowerCase();
+                const next = isSame ? '' : dom;
                 const inp = document.getElementById('pktSearchInput');
-                if (inp) inp.value = dom;
-                appState.packetSearch = dom.toLowerCase();
+                if (inp) inp.value = next;
+                appState.packetSearch = next.toLowerCase();
+                updateFilterResetButton();
                 renderWebTrafficView();
             });
         });
@@ -1590,15 +1676,17 @@ function renderWebTrafficView() {
             : '';
         const methodPill = w.method ? `<span class="vx-feed-badge vx-feed-badge--method">${escapeHtml(w.method)}</span>` : '';
         const statusPill = w.status ? `<span class="vx-feed-badge ${Number(w.status) >= 400 ? 'vx-feed-badge--warn' : 'vx-feed-badge--ok'}">${escapeHtml(w.status)}</span>` : '';
+        const srcPill = w.resolved_from ? `<span class="vx-feed-badge" title="Hostname resolved via ${escapeHtml(w.resolved_from)}">${escapeHtml(w.resolved_from)}</span>` : '';
         const browserTag = w.browser ? `<span>Browser: <strong>${escapeHtml(w.browser)}</strong></span>` : '';
         const dnsAnsTag = w.dns_answer ? `<span>→ <strong>${escapeHtml(w.dns_answer)}</strong></span>` : '';
+        const locTag = w.location ? `<span title="${escapeHtml(w.location)}">↳ ${escapeHtml(w.location.slice(0, 56))}</span>` : '';
         const refTag = w.referer ? `<span title="${escapeHtml(w.referer)}">Ref: ${escapeHtml(w.referer.slice(0, 48))}</span>` : '';
         const expFields = (pkt.exposed_fields || []).slice(0, 4).map((f) => `<span class="vx-feed-badge vx-feed-badge--danger">${escapeHtml(f.name)}=${escapeHtml(f.masked || '***')}</span>`).join('');
         return `
             <div class="vx-web-card is-${k} ${selCls}" data-num="${escapeHtml(pkt.num)}">
                 <div class="vx-web-card__top">
                     <span class="vx-feed-badge ${km.cls}">${km.label}</span>
-                    ${methodPill}${statusPill}
+                    ${methodPill}${statusPill}${srcPill}
                     <span class="vx-web-site">${escapeHtml(siteTitle)}</span>
                     ${expFields}
                     <span class="vx-mono" style="margin-left:auto;font-size:0.65rem;color:var(--text-3);">#${escapeHtml(pkt.num)} · ${escapeHtml(pkt.time)}s</span>
@@ -1607,6 +1695,7 @@ function renderWebTrafficView() {
                 <div class="vx-web-card__meta">
                     <span>${escapeHtml(pkt.src || '—')} → ${escapeHtml(pkt.dst || '—')}</span>
                     ${dnsAnsTag}
+                    ${locTag}
                     ${browserTag}
                     ${refTag}
                     <span>${escapeHtml(pkt.length || 0)} B</span>
@@ -1870,8 +1959,8 @@ function rebuildActivePacketView() {
     else if (appState.packetViewMode === 'table') rebuildPacketTable();
     else rebuildPacketFeed();
 }
-function setPacketProtoFilter(proto, btnEl) { appState.packetProtoFilter = proto; document.querySelectorAll('.vx-filter-pill').forEach((b) => b.classList.remove('active')); btnEl?.classList.add('active'); rebuildActivePacketView(); }
-function onPacketSearchChange() { appState.packetSearch = (document.getElementById('pktSearchInput')?.value || '').trim().toLowerCase(); rebuildActivePacketView(); }
+function setPacketProtoFilter(proto, btnEl) { appState.packetProtoFilter = proto; document.querySelectorAll('.vx-filter-pill').forEach((b) => b.classList.remove('active')); btnEl?.classList.add('active'); updateFilterResetButton(); rebuildActivePacketView(); }
+function onPacketSearchChange() { appState.packetSearch = (document.getElementById('pktSearchInput')?.value || '').trim().toLowerCase(); updateFilterResetButton(); rebuildActivePacketView(); }
 function togglePacketAutoScroll() { appState.autoScrollPackets = !appState.autoScrollPackets; document.getElementById('btnPacketScroll')?.classList.toggle('active', appState.autoScrollPackets); }
 function clearPacketView() {
     appState.packets = [];

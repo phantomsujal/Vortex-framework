@@ -881,10 +881,13 @@
                                     <label class="vx-label" for="mitmReplayFilter">Display Filter <span class="vx-label-muted">(Wireshark syntax)</span></label>
                                     <input id="mitmReplayFilter" class="vx-input" placeholder="http or dns or wlan.fc.type_subtype == 8">
                                     <div class="vx-chip-row">
-                                        <button type="button" class="vx-chip" onclick="document.getElementById('mitmReplayFilter').value='http'">http</button>
-                                        <button type="button" class="vx-chip" onclick="document.getElementById('mitmReplayFilter').value='http.request.method == POST'">HTTP POST</button>
-                                        <button type="button" class="vx-chip" onclick="document.getElementById('mitmReplayFilter').value='eapol'">eapol</button>
-                                        <button type="button" class="vx-chip" onclick="document.getElementById('mitmReplayFilter').value=''">All</button>
+                                        <button type="button" class="vx-chip" onclick="applyReplayFilterPreset('http or tls.handshake.type == 1 or quic or dns')">Browser / Web</button>
+                                        <button type="button" class="vx-chip" onclick="applyReplayFilterPreset('tls or quic')">HTTPS / TLS</button>
+                                        <button type="button" class="vx-chip" onclick="applyReplayFilterPreset('http')">http</button>
+                                        <button type="button" class="vx-chip" onclick="applyReplayFilterPreset('http.request.method == POST')">HTTP POST</button>
+                                        <button type="button" class="vx-chip" onclick="applyReplayFilterPreset('dns')">dns</button>
+                                        <button type="button" class="vx-chip" onclick="applyReplayFilterPreset('eapol')">eapol</button>
+                                        <button type="button" class="vx-chip" onclick="applyReplayFilterPreset('')">All</button>
                                     </div>
                                 </div>
                                 <div class="vx-btn-group">
@@ -973,7 +976,8 @@
                                     </button>
                                 </div>
                                 <div class="vx-btn-group">
-                                    <input id="pktSearchInput" class="vx-input vx-input--sm" placeholder="Filter host, domain, SSID, info..." oninput="onPacketSearchChange()">
+                                    <input id="pktSearchInput" class="vx-input vx-input--sm" placeholder="Filter host, site, URL, IP..." oninput="onPacketSearchChange()">
+                                    <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs" id="btnClearPktFilter" style="display:none;" onclick="resetAllPacketFilters()" title="Reset protocol pill and search filter">Reset filter</button>
                                     <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs active" id="btnPacketCollapse" onclick="togglePacketCollapse()" title="Group repetitive identical frames (beacons, ACKs, RTS/CTS) into count badges">Group noise</button>
                                     <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs" id="btnPacketPause" onclick="togglePacketPause()" title="Freeze stream display while capturing in background">Pause</button>
                                     <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs active" id="btnPacketScroll" onclick="togglePacketAutoScroll()">Auto-scroll</button>

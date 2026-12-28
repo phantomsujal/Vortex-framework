@@ -25,6 +25,8 @@ import signal
 import subprocess
 import threading
 import shutil
+import socket
+import ipaddress
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from datetime import datetime
@@ -297,8 +299,29 @@ bettercap_state = {
         "credentials": [],
         "hosts": [],               # discovered network hosts
         "active_pcap_file": "",    # current replay or live session PCAP path for deep inspection
+        "ip_host_map": {},         # cached IP -> hostname (from DNS, SNI, TLS cert, HTTP Host, PTR)
     },
 }
+
+
+def _is_public_ipv4_or_v6(ip_str: str) -> bool:
+    """Return True if ip_str is a globally routable IP (safe/worthwhile for PTR lookup)."""
+    try:
+        addr = ipaddress.ip_address((ip_str or "").strip())
+        return not (addr.is_private or addr.is_loopback or addr.is_multicast or addr.is_link_local or addr.is_reserved or addr.is_unspecified)
+    except ValueError:
+        return False
+
+
+def _clean_cert_or_ptr_host(raw_host: str) -> str:
+    """Normalize certificate SAN / PTR hostname into a concise readable domain."""
+    h = (raw_host or "").strip().rstrip(".").lower()
+    if not h:
+        return ""
+    if h.startswith("*."):
+        h = h[2:]
+    # Shorten common verbose reverse-DNS labels slightly while keeping full domain identity
+    return h[:200]
 
 
 def _parse_tshark_hex_dump(hex_text: str) -> bytes:
@@ -1443,6 +1466,14 @@ def register_bettercap_events(socketio: SocketIO):
             "-e", "dns.a",
             "-e", "http.request.full_uri",
             "-e", "tls.handshake.type",
+            # Extra hostname/IP correlation fields (cols 24..30)
+            "-e", "dns.resp.name",
+            "-e", "x509ce.dNSName",
+            "-e", "http.location",
+            "-e", "tcp.dstport",
+            "-e", "tcp.srcport",
+            "-e", "udp.dstport",
+            "-e", "udp.srcport",
         ]
 
         active_filter_desc = ""
@@ -1487,29 +1518,33 @@ def register_bettercap_events(socketio: SocketIO):
                     active_filter_desc = f"BPF filter: {raw_filter}"
 
             fallback_cmd = base_live_cmd + filter_args
+            has_display_filter = "-Y" in filter_args
 
             # Pre-create & chmod 0666 the live session PCAP BEFORE spawning tshark.
             # On Debian/Kali, /usr/bin/dumpcap has file caps (cap_net_admin,cap_net_raw=eip),
             # which strips CAP_DAC_OVERRIDE even when invoked by root — so dumpcap fails with
             # "Permission denied" if it has to CREATE a new file inside a non-root directory.
+            # Note: TShark rejects `-Y` (display filter) combined with `-w` on live captures,
+            # so we only pass `-w` when no `-Y` display filter is active.
             can_save_live = False
-            try:
-                os.makedirs(str(LOGS_DIR), exist_ok=True)
-                with open(live_pcap_path, "wb"):
-                    pass
-                os.chmod(live_pcap_path, 0o666)
-                can_save_live = True
-            except Exception:
+            if not has_display_filter:
                 try:
-                    # Fallback location in /tmp (always writable by dumpcap)
-                    tmp_pcap = Path("/tmp/vortex_live_session.pcap")
-                    with open(tmp_pcap, "wb"):
+                    os.makedirs(str(LOGS_DIR), exist_ok=True)
+                    with open(live_pcap_path, "wb"):
                         pass
-                    os.chmod(tmp_pcap, 0o666)
-                    live_pcap_path = tmp_pcap
+                    os.chmod(live_pcap_path, 0o666)
                     can_save_live = True
                 except Exception:
-                    can_save_live = False
+                    try:
+                        # Fallback location in /tmp (always writable by dumpcap)
+                        tmp_pcap = Path("/tmp/vortex_live_session.pcap")
+                        with open(tmp_pcap, "wb"):
+                            pass
+                        os.chmod(tmp_pcap, 0o666)
+                        live_pcap_path = tmp_pcap
+                        can_save_live = True
+                    except Exception:
+                        can_save_live = False
 
             if can_save_live:
                 cmd = base_live_cmd + ["-w", str(live_pcap_path), "-P"] + filter_args
@@ -1582,6 +1617,62 @@ def register_bettercap_events(socketio: SocketIO):
         creds_log_path = LOGS_DIR / "captured_credentials.txt"
         creds_jsonl_path = LOGS_DIR / "credential_exposures.jsonl"
 
+        # Session hostname correlation maps (DNS / SNI / TLS Cert / HTTP Host / PTR)
+        ip_host_map = {}
+        ip_host_source = {}
+        bettercap_state["arp"]["ip_host_map"] = ip_host_map
+        pending_ptrs = set()
+        ptr_lock = threading.Lock()
+        WEB_PORTS = {"80", "443", "8080", "8443", "8000", "3000", "5000", "8888", "9443"}
+
+        def _remember_host(ip_val: str, host_val: str, source_tag: str, overwrite: bool = False):
+            ip_c = (ip_val or "").strip()
+            h_c = _clean_cert_or_ptr_host(host_val)
+            if not ip_c or not h_c:
+                return
+            if not _is_public_ipv4_or_v6(ip_c):
+                # Still cache LAN HTTP hosts so internal web apps show names too
+                if source_tag not in ("HTTP", "SNI"):
+                    return
+            # Prefer high-confidence sources (SNI/HTTP/CERT/DNS) over PTR
+            priority = {"HTTP": 5, "SNI": 4, "CERT": 3, "DNS": 2, "PTR": 1}
+            cur_src = ip_host_source.get(ip_c, "")
+            if not cur_src or overwrite or priority.get(source_tag, 0) >= priority.get(cur_src, 0):
+                ip_host_map[ip_c] = h_c
+                ip_host_source[ip_c] = source_tag
+
+        def _enqueue_ptr_lookup(ip_val: str):
+            ip_c = (ip_val or "").strip()
+            if not _is_public_ipv4_or_v6(ip_c):
+                return
+            with ptr_lock:
+                if ip_c in ip_host_map or ip_c in pending_ptrs or len(pending_ptrs) >= 32:
+                    return
+                pending_ptrs.add(ip_c)
+
+            def _do_ptr():
+                try:
+                    host_name = ""
+                    try:
+                        host_name, _, _ = socket.gethostbyaddr(ip_c)
+                    except Exception:
+                        host_name = ""
+                    cleaned = _clean_cert_or_ptr_host(host_name)
+                    if cleaned and cleaned != ip_c:
+                        if ip_c not in ip_host_map:
+                            ip_host_map[ip_c] = cleaned
+                            ip_host_source[ip_c] = "PTR"
+                            socketio.emit("bc_host_resolved", {
+                                "ip": ip_c,
+                                "hostname": cleaned,
+                                "source": "PTR",
+                            })
+                finally:
+                    with ptr_lock:
+                        pending_ptrs.discard(ip_c)
+
+            threading.Thread(target=_do_ptr, daemon=True).start()
+
         def stream_packets(active_proc, allow_fallback=True):
             try:
                 for line in iter(active_proc.stdout.readline, ''):
@@ -1591,23 +1682,24 @@ def register_bettercap_events(socketio: SocketIO):
                     parts = line.rstrip('\n').split('\t')
                     if len(parts) < 7:
                         continue
-                    while len(parts) < 24:
+                    while len(parts) < 31:
                         parts.append("")
 
                     num, pkt_time, src, dst, proto, length, info = parts[:7]
                     http_host, http_method, http_uri, http_ct, http_auth, http_cookie, http_body_hex = parts[7:14]
                     dns_query, tls_sni, http_status, wlan_ssid_hex, arp_opcode = parts[14:19]
                     http_ua, http_referer, dns_a, http_full_uri, tls_hs_type = parts[19:24]
+                    dns_resp_name, cert_dns_names, http_location, tcp_dport, tcp_sport, udp_dport, udp_sport = parts[24:31]
                     wlan_ssid = _decode_tshark_hex_bytes(wlan_ssid_hex).strip() if wlan_ssid_hex else ""
                     bettercap_state["arp"]["packet_count"] += 1
 
-                    # Update protocol stats
+                    # Update protocol stats (count QUIC/HTTP3 under TLS as well)
                     p_up = proto.upper()
                     if "DNS" in p_up:
                         bettercap_state["arp"]["proto_stats"]["DNS"] += 1
                     elif "HTTP" in p_up and "TLS" not in p_up and "SSL" not in p_up:
                         bettercap_state["arp"]["proto_stats"]["HTTP"] += 1
-                    elif "TLS" in p_up or "SSL" in p_up:
+                    elif "TLS" in p_up or "SSL" in p_up or "QUIC" in p_up:
                         bettercap_state["arp"]["proto_stats"]["TLS"] += 1
                     elif "ARP" in p_up:
                         bettercap_state["arp"]["proto_stats"]["ARP"] += 1
@@ -1689,41 +1781,113 @@ def register_bettercap_events(socketio: SocketIO):
                         return ua_str[:24]
 
                     p_up_web = (proto or "").upper()
-                    clean_dns_q = (dns_query or "").strip()
-                    clean_sni = (tls_sni or "").strip()
+                    clean_dns_q = (dns_query or "").split(",")[0].strip().rstrip(".")
+                    clean_dns_resp = (dns_resp_name or "").split(",")[0].strip().rstrip(".")
+                    clean_sni = (tls_sni or "").split(",")[0].strip()
                     clean_host = (http_host or "").strip()
                     clean_full_uri = (http_full_uri or "").strip()
                     clean_dns_a = (dns_a or "").strip()
+                    clean_location = (http_location or "").strip()
+                    clean_cert_san = ""
+                    if cert_dns_names:
+                        # Prefer the first concise domain name from certificate SAN list
+                        cand_sans = [_clean_cert_or_ptr_host(c) for c in cert_dns_names.split(",") if c.strip()]
+                        cand_sans = [c for c in cand_sans if c]
+                        if cand_sans:
+                            clean_cert_san = min(cand_sans, key=len)
+
+                    # Populate IP -> Hostname cache from every signal we observe
+                    dns_domain = clean_dns_q or clean_dns_resp
+                    if dns_domain and clean_dns_a:
+                        for ip_tok in clean_dns_a.split(","):
+                            _remember_host(ip_tok.strip(), dns_domain, "DNS")
+                    elif dns_domain and "DNS" in p_up_web and "response" in (info or "").lower():
+                        for ip_tok in re.findall(r"\bA\s+(\d{1,3}(?:\.\d{1,3}){3})\b", info or ""):
+                            _remember_host(ip_tok, dns_domain, "DNS")
+
+                    if clean_sni:
+                        _remember_host(dst, clean_sni, "SNI", overwrite=True)
+                    if clean_cert_san:
+                        _remember_host(src, clean_cert_san, "CERT")
+                    if clean_host:
+                        _remember_host(dst, clean_host, "HTTP", overwrite=True)
+                    if clean_location:
+                        try:
+                            loc_host = urlsplit(clean_location).netloc
+                            if loc_host:
+                                _remember_host(dst, loc_host, "HTTP")
+                        except Exception:
+                            pass
+
+                    # Determine if this packet touches a web port or encrypted web protocol
+                    ports_seen = {tcp_dport.strip(), tcp_sport.strip(), udp_dport.strip(), udp_sport.strip()} - {""}
+                    is_web_port = bool(ports_seen & WEB_PORTS)
+                    is_https_port = bool(ports_seen & {"443", "8443", "9443"})
                     is_http_pkt = ("HTTP" in p_up_web and "TLS" not in p_up_web and "SSL" not in p_up_web) or bool(http_method or clean_host or clean_full_uri)
-                    is_tls_visit = bool(clean_sni) or (("TLS" in p_up_web or "SSL" in p_up_web or "QUIC" in p_up_web) and tls_hs_type.strip() == "1")
-                    is_dns_pkt = bool(clean_dns_q) or "DNS" in p_up_web
-                    is_browser = bool(is_http_pkt or is_tls_visit or is_dns_pkt)
-                    web_kind = ""
+                    is_tls_or_quic = ("TLS" in p_up_web or "SSL" in p_up_web or "QUIC" in p_up_web or is_https_port)
+                    is_tls_visit = bool(clean_sni or clean_cert_san) or (is_tls_or_quic and tls_hs_type.strip() == "1")
+                    is_dns_pkt = bool(dns_domain) or "DNS" in p_up_web
+
+                    # Resolve website name via direct fields first, then IP cache, then background PTR
                     website = ""
                     full_url = ""
-                    if is_credential:
-                        web_kind = "login"
-                    elif is_http_pkt:
-                        web_kind = "http"
-                    elif is_tls_visit:
-                        web_kind = "https"
-                    elif is_dns_pkt:
-                        web_kind = "dns"
-
+                    resolved_from = ""
                     if clean_host:
                         website = clean_host
                         full_url = clean_full_uri or f"http://{clean_host}{http_uri or '/'}"
+                        resolved_from = "HTTP"
                     elif clean_full_uri:
                         full_url = clean_full_uri
                         try:
                             website = urlsplit(clean_full_uri).netloc or ""
                         except Exception:
                             website = ""
+                        resolved_from = "HTTP"
                     elif clean_sni:
                         website = clean_sni
                         full_url = f"https://{clean_sni}/"
-                    elif clean_dns_q:
-                        website = clean_dns_q.rstrip(".")
+                        resolved_from = "SNI"
+                    elif clean_cert_san:
+                        website = clean_cert_san
+                        full_url = f"https://{clean_cert_san}/"
+                        resolved_from = "CERT"
+                    elif dns_domain:
+                        website = dns_domain
+                        resolved_from = "DNS"
+                    elif dst in ip_host_map:
+                        website = ip_host_map[dst]
+                        resolved_from = f"{ip_host_source.get(dst, 'CACHE')}"
+                        if is_tls_or_quic:
+                            full_url = f"https://{website}/"
+                        elif is_web_port:
+                            full_url = f"http://{website}/"
+                    elif src in ip_host_map:
+                        website = ip_host_map[src]
+                        resolved_from = f"{ip_host_source.get(src, 'CACHE')}"
+                        if is_tls_or_quic:
+                            full_url = f"https://{website}/"
+                        elif is_web_port:
+                            full_url = f"http://{website}/"
+                    elif is_tls_or_quic or is_web_port:
+                        # Trigger non-blocking reverse DNS lookup for unknown external web IPs
+                        if _is_public_ipv4_or_v6(dst):
+                            _enqueue_ptr_lookup(dst)
+                        elif _is_public_ipv4_or_v6(src):
+                            _enqueue_ptr_lookup(src)
+
+                    # Treat HTTP, DNS, TLS/QUIC handshakes, AND any cached-domain HTTPS/web port traffic as browser activity
+                    is_browser = bool(is_http_pkt or is_tls_visit or is_dns_pkt or (website and (is_tls_or_quic or is_web_port)))
+                    web_kind = ""
+                    if is_credential:
+                        web_kind = "login"
+                    elif is_http_pkt:
+                        web_kind = "http"
+                    elif is_tls_visit or (is_tls_or_quic and website):
+                        web_kind = "https"
+                    elif is_dns_pkt:
+                        web_kind = "dns"
+                    elif is_web_port and website:
+                        web_kind = "https" if is_https_port else "http"
 
                     # Emit packet to UI
                     packet = {
@@ -1738,10 +1902,12 @@ def register_bettercap_events(socketio: SocketIO):
                         "exposed_fields": exposed_fields,
                         "http": http_details,
                         "meta": {
-                            "dns_query": clean_dns_q[:220],
-                            "dns_answer": clean_dns_a[:120],
+                            "dns_query": dns_domain[:220],
+                            "dns_answer": clean_dns_a[:160],
                             "tls_sni": clean_sni[:220],
+                            "cert_san": clean_cert_san[:220],
                             "http_status": (http_status or "").strip()[:12],
+                            "location": clean_location[:360],
                             "wlan_ssid": wlan_ssid[:64],
                             "arp_opcode": (arp_opcode or "").strip()[:4],
                             "user_agent": (http_ua or "").strip()[:240],
@@ -1753,11 +1919,13 @@ def register_bettercap_events(socketio: SocketIO):
                             "kind": web_kind,
                             "website": website[:220],
                             "url": full_url[:480],
+                            "resolved_from": resolved_from,
                             "browser": _short_ua(http_ua),
                             "method": (http_method or "").strip(),
                             "status": (http_status or "").strip(),
                             "referer": (http_referer or "").strip()[:300],
-                            "dns_answer": clean_dns_a[:120],
+                            "location": clean_location[:360],
+                            "dns_answer": clean_dns_a[:160],
                             "is_login": bool(is_credential),
                         },
                     }

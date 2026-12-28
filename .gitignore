@@ -7,6 +7,7 @@ __pycache__/
 # Runtime Workspace Logs, PIDs & Ephemeral Captures
 workspace/logs/*.log
 workspace/logs/*.pid
+workspace/logs/*.jsonl
 workspace/logs/captured_credentials.txt
 workspace/logs/vortex_capture.pcap
 workspace/logs/vortex_arp_capture.pcap
@@ -14,6 +15,7 @@ workspace/logs/vortex_live_session.pcap
 workspace/logs/*_report.json
 workspace/logs/ble_scan.json
 workspace/wifite_stream.log
+workspace/typescript
 workspace/cracked.txt
 workspace/cracked.json
 workspace/reports/

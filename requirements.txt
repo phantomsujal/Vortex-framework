@@ -1,0 +1,8 @@
+# Vortex Framework — Root Python Dependencies
+# Runtime web console dependencies live in web/requirements.txt
+-r web/requirements.txt
+
+# Optional documentation export dependencies (documentation/convert_docs.py):
+# markdown>=3.5
+# weasyprint>=60.0
+# python-docx>=1.1.0
