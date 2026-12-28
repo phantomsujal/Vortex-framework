@@ -1,0 +1,333 @@
+/* ==========================================================================
+   VORTEX STUDIO BETA — CLEAN DEMO PLAYER & ANNOTATED FEATURE ATLAS
+   Minimal, distraction-free screen-recording walkthrough (zero overlays on UI)
+   + Full 12-view Annotated Feature Atlas (including Real Generated PDF)
+   ========================================================================== */
+
+/* ── CLEAN VIDEO / WALKTHROUGH PLAYER ─────────────────────────────────── */
+.bt-player {
+    border-radius: 18px;
+    background: #06090F;
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+}
+.bt-player__frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    max-height: 470px;
+    width: 100%;
+    background: #06090F;
+    overflow: hidden;
+}
+.bt-video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #06090F;
+}
+.bt-slide-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #06090F;
+    opacity: 0;
+    transition: opacity 360ms ease;
+    pointer-events: none;
+}
+.bt-slide-img.active { opacity: 1; }
+
+/* Single minimal control strip BELOW the screen (never covers the UI) */
+.bt-player__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    background: #0A0F1A;
+    border-top: 1px solid rgba(148, 175, 255, 0.14);
+}
+.bt-player__meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: #E2E8F0;
+}
+.bt-player__meta span { color: #94A3B8; white-space: nowrap; }
+.bt-player__scrub {
+    width: 100%;
+    height: 4px;
+    margin: 0;
+    display: block;
+    -webkit-appearance: none;
+    appearance: none;
+    background: rgba(148, 175, 255, 0.2);
+    outline: none;
+    cursor: pointer;
+}
+.bt-player__scrub::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 99px;
+    background: #6094FF;
+    border: 2px solid #0A0F1A;
+    cursor: pointer;
+}
+.bt-chapter-strip {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 10px 14px 12px;
+    background: #080C15;
+    border-top: 1px solid rgba(148, 175, 255, 0.08);
+    scrollbar-width: none;
+}
+.bt-chapter-strip::-webkit-scrollbar { display: none; }
+.bt-ch-btn {
+    flex: 0 0 auto;
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(148, 175, 255, 0.16);
+    background: rgba(15, 23, 42, 0.6);
+    color: #94A3B8;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 160ms ease;
+}
+.bt-ch-btn:hover { color: #F8FAFC; border-color: rgba(96, 148, 255, 0.45); }
+.bt-ch-btn.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: transparent;
+}
+.bt-note-line {
+    padding: 8px 14px;
+    background: rgba(15, 23, 42, 0.65);
+    border-top: 1px solid rgba(148, 175, 255, 0.1);
+    font-size: 0.72rem;
+    color: #94A3B8;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.bt-note-line code { color: #E2E8F0; }
+
+/* Mode switch pills (Full Walkthrough vs Original Recording) */
+.bt-source-switch {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 99px;
+    background: var(--bg-recessed);
+    border: 1px solid var(--border);
+    gap: 3px;
+}
+.bt-src-btn {
+    padding: 5px 12px;
+    border-radius: 99px;
+    border: none;
+    background: transparent;
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 180ms ease;
+}
+.bt-src-btn.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+}
+
+/* ── COMPLETE ANNOTATED FEATURE ATLAS (ALL 12 REAL VIEWS!) ────────────── */
+.bt-atlas-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+.bt-atlas-card {
+    border-radius: 18px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease;
+}
+.bt-atlas-card.hidden { display: none; }
+.bt-atlas-card:hover { transform: translateY(-2px); border-color: var(--accent-border); }
+.bt-atlas-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+}
+.bt-atlas-card__title {
+    font-family: var(--font-display);
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text-1);
+}
+.bt-atlas-card__sub { font-size: 0.69rem; color: var(--text-3); }
+.bt-atlas-media {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    width: 100%;
+    background: #06090F;
+    overflow: hidden;
+    cursor: zoom-in;
+}
+.bt-atlas-media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+}
+.bt-marker {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 22px;
+    height: 22px;
+    border-radius: 99px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #2563EB, #2EE6A6);
+    color: #030914;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 800;
+    border: 2px solid rgba(255, 255, 255, 0.92);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.72);
+    pointer-events: none;
+}
+.bt-marker--danger { background: linear-gradient(135deg, #E11D48, #FB7185); color: #FFFFFF; }
+.bt-atlas-legend {
+    padding: 11px 14px 13px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 10px;
+}
+.bt-leg-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 0.69rem;
+    line-height: 1.38;
+    color: var(--text-2);
+}
+.bt-leg-item b {
+    flex: 0 0 17px;
+    height: 17px;
+    border-radius: 99px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+}
+
+.bt-global-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 16px;
+}
+.bt-hotkey-card {
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: var(--bg-recessed);
+    border: 1px solid var(--border);
+    font-size: 0.69rem;
+    color: var(--text-2);
+}
+.bt-hotkey-card strong {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    color: var(--text-1);
+    font-size: 0.72rem;
+    margin-bottom: 2px;
+}
+
+/* Lightbox Zoom Modal */
+.bt-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 160;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(3, 6, 12, 0.88);
+    backdrop-filter: blur(18px);
+}
+.bt-lightbox.open { display: flex; }
+.bt-lightbox__box {
+    width: min(1180px, 95vw);
+    max-height: 92vh;
+    overflow-y: auto;
+    border-radius: 20px;
+    background: var(--bg-surface-solid);
+    border: 1px solid var(--accent-border);
+    box-shadow: var(--shadow-lg);
+}
+.bt-lightbox__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--border);
+}
+.bt-lightbox__media {
+    position: relative;
+    background: #05080F;
+    display: flex;
+    justify-content: center;
+}
+.bt-lightbox__img-wrap {
+    position: relative;
+    display: inline-block;
+    line-height: 0;
+}
+.bt-lightbox__img-wrap img {
+    display: block;
+    max-height: 60vh;
+    width: auto;
+    max-width: 100%;
+}
+.bt-lightbox__legend {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 18px;
+    padding: 14px 18px;
+}
+
+@media (max-width: 1120px) {
+    .bt-atlas-grid { grid-template-columns: 1fr; }
+    .bt-global-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+    .bt-atlas-legend, .bt-lightbox__legend { grid-template-columns: 1fr; }
+    .bt-global-strip { grid-template-columns: 1fr; }
+}

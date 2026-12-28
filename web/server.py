@@ -211,6 +211,29 @@ def ui_v2_assets(path):
     """Serve static assets for Vortex UI v2."""
     return send_from_directory("public/v2", path)
 
+@app.route("/betaUI")
+@app.route("/betaUI/")
+@app.route("/beta")
+@app.route("/beta/")
+def ui_beta():
+    """Serve the next-gen Vortex Studio Beta UI (spatial glass, 6 themes, motion engine)."""
+    return send_from_directory("public/betaUI", "index.html")
+
+@app.route("/betaUI/<path:path>")
+def ui_beta_assets(path):
+    """Serve static assets for Vortex Studio Beta UI."""
+    return send_from_directory("public/betaUI", path)
+
+@app.route("/docs-assets/<path:filename>")
+def docs_screenshot_assets(filename):
+    """Serve project screenshots safely for the /betaUI presentation showcase."""
+    return send_from_directory(str(BASE_DIR / "documentation" / "screenshots"), filename)
+
+@app.route("/docs-videos/<path:filename>")
+def docs_video_assets(filename):
+    """Serve presentation walkthrough videos safely from documentation/videos/."""
+    return send_from_directory(str(BASE_DIR / "documentation" / "videos"), filename)
+
 @app.route("/css/<path:path>")
 def css(path):
     return send_from_directory("public/css", path)

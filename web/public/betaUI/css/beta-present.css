@@ -1,0 +1,401 @@
+/* ==========================================================================
+   VORTEX STUDIO BETA — PRESENTATION SHOWCASE & MORPH MOTION SYSTEM
+   Interactive Constellation Hero · Sticky Scrollytelling · 3D Tilt Stage
+   View-Transition Morphing · Theme Ripple Wave · Presenter HUD
+   ========================================================================== */
+
+/* ── NATIVE VIEW TRANSITIONS API (MORPH + CIRCULAR THEME WAVE) ───────── */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 520ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    mix-blend-mode: normal;
+}
+html.bx-theme-wave::view-transition-old(root) {
+    z-index: 1; animation: none;
+}
+html.bx-theme-wave::view-transition-new(root) {
+    z-index: 2;
+    animation: bxThemeRipple 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes bxThemeRipple {
+    from { clip-path: circle(0px at var(--rx, 50vw) var(--ry, 0px)); }
+    to   { clip-path: circle(160vmax at var(--rx, 50vw) var(--ry, 0px)); }
+}
+
+/* ── OPENING CINEMATIC HERO STAGE ─────────────────────────────────────── */
+.bx-hero--cinema {
+    position: relative;
+    min-height: 410px;
+    padding: 36px 34px 30px !important;
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr);
+    gap: 24px;
+    align-items: center;
+    border-radius: 26px !important;
+    border: 1px solid var(--border-strong) !important;
+    background:
+        radial-gradient(620px 340px at 82% 20%, var(--orb-1), transparent 72%),
+        radial-gradient(520px 300px at 14% 92%, var(--orb-2), transparent 72%),
+        var(--bg-surface) !important;
+    box-shadow: var(--shadow-lg), 0 0 0 1px var(--glass-highlight) inset !important;
+    overflow: hidden;
+    margin-bottom: 18px;
+}
+.bx-constellation {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 0; opacity: 0.72;
+}
+.bx-hero--cinema > *:not(.bx-constellation):not(.bx-blob) { position: relative; z-index: 2; }
+
+/* Morphing Liquid SVG Blob behind Hero */
+.bx-blob {
+    position: absolute; right: -80px; top: -110px; width: 460px; height: 460px;
+    z-index: 0; pointer-events: none; opacity: 0.34;
+    filter: blur(28px);
+    animation: bxBlobFloat 18s ease-in-out infinite alternate;
+}
+@keyframes bxBlobFloat {
+    0%   { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+    50%  { transform: translate3d(-32px, 28px, 0) rotate(12deg) scale(1.08); }
+    100% { transform: translate3d(18px, -22px, 0) rotate(-10deg) scale(0.96); }
+}
+
+/* Orbital Radar Rings on Hero Right Corner */
+.bx-hero-eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 5px 13px; border-radius: 99px; margin-bottom: 14px;
+    font-family: var(--font-mono); font-size: 0.64rem; font-weight: 700; letter-spacing: 0.08em;
+    background: var(--bg-recessed); border: 1px solid var(--accent-border); color: var(--accent);
+    box-shadow: 0 0 22px -6px var(--accent-glow);
+}
+.bx-hero-eyebrow i {
+    width: 7px; height: 7px; border-radius: 99px; background: var(--accent-2);
+    box-shadow: 0 0 10px var(--accent-2); animation: vxPulse 1.5s ease-in-out infinite;
+}
+.bx-hero--cinema .bx-hero__title {
+    font-size: clamp(2rem, 3.2vw, 3rem) !important;
+    line-height: 1.06 !important;
+    letter-spacing: -0.04em !important;
+    margin-bottom: 12px !important;
+    background: none !important;
+    -webkit-text-fill-color: initial !important;
+}
+.bx-hero-word {
+    display: inline-block;
+    margin-right: 0.2em;
+    background: linear-gradient(125deg, var(--text-1) 18%, var(--accent) 72%, var(--accent-2) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    animation: bxWordRise 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.bx-hero-word:nth-child(2) { animation-delay: 80ms; }
+.bx-hero-word:nth-child(3) { animation-delay: 160ms; }
+@keyframes bxWordRise {
+    from { opacity: 0; transform: translate3d(0, 26px, 0) skewY(2deg); filter: blur(6px); }
+    to   { opacity: 1; transform: translate3d(0, 0, 0) skewY(0); filter: blur(0); }
+}
+
+.bx-hero-scroll-cue {
+    display: inline-flex; align-items: center; gap: 8px; margin-top: 18px;
+    padding: 0; border: none; background: none; cursor: pointer;
+    font-family: var(--font-mono); font-size: 0.67rem; letter-spacing: 0.06em;
+    color: var(--text-3); transition: color 200ms ease;
+}
+.bx-hero-scroll-cue:hover { color: var(--accent); }
+.bx-scroll-pill {
+    width: 18px; height: 28px; border-radius: 99px; border: 1.5px solid var(--border-strong);
+    display: inline-flex; justify-content: center; padding-top: 5px; box-sizing: border-box;
+}
+.bx-scroll-pill i {
+    width: 3px; height: 6px; border-radius: 99px; background: var(--accent);
+    animation: bxWheel 1.6s ease-in-out infinite;
+}
+@keyframes bxWheel {
+    0%   { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(10px); opacity: 0.15; }
+}
+
+/* 3D Perspective Tilt Launch Tiles */
+.bx-launch-tile {
+    transform-style: preserve-3d;
+    will-change: transform;
+}
+.bx-launch-tile .bx-launch-tile__title,
+.bx-launch-tile .bx-launch-tile__ico { transform: translateZ(14px); }
+
+/* ── ANIMATED CAPABILITY MARQUEE TICKER ───────────────────────────────── */
+.bx-marquee {
+    position: relative; overflow: hidden; margin-bottom: 20px;
+    border-radius: 14px; border: 1px solid var(--border);
+    background: var(--bg-sidebar);
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.bx-marquee__track {
+    display: flex; gap: 14px; width: max-content; padding: 10px 14px;
+    animation: bxMarqueeScroll 34s linear infinite;
+}
+.bx-marquee:hover .bx-marquee__track { animation-play-state: paused; }
+@keyframes bxMarqueeScroll {
+    0%   { transform: translate3d(0, 0, 0); }
+    100% { transform: translate3d(-50%, 0, 0); }
+}
+.bx-marquee__pill {
+    display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+    padding: 5px 12px; border-radius: 99px;
+    background: var(--bg-recessed); border: 1px solid var(--border);
+    font-family: var(--font-mono); font-size: 0.67rem; color: var(--text-2);
+}
+.bx-marquee__pill i {
+    width: 6px; height: 6px; border-radius: 99px; background: var(--accent);
+}
+.bx-marquee__pill.c-ok i   { background: var(--ok); }
+.bx-marquee__pill.c-warn i { background: var(--warn); }
+.bx-marquee__pill.c-red i  { background: var(--danger); }
+.bx-marquee__pill.c-info i { background: var(--info); }
+
+/* ── STICKY SCROLLYTELLING ARCHITECTURE BREAKDOWN ─────────────────────── */
+.bx-story {
+    margin: 18px 0 28px;
+    padding: 22px;
+    border-radius: 26px;
+    background: var(--bg-sidebar);
+    backdrop-filter: blur(22px) saturate(150%);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-md);
+}
+.bx-story__head {
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+}
+.bx-story__eyebrow {
+    font-family: var(--font-mono); font-size: 0.64rem; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 5px;
+}
+.bx-story__title {
+    margin: 0; font-family: var(--font-display); font-size: 1.45rem; font-weight: 700;
+    letter-spacing: -0.025em; color: var(--text-1);
+}
+.bx-story__pills {
+    display: flex; gap: 6px; flex-wrap: wrap;
+}
+.bx-chapter-pill {
+    padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border);
+    background: var(--bg-recessed); color: var(--text-2); cursor: pointer;
+    font-family: var(--font-mono); font-size: 0.67rem; font-weight: 600;
+    transition: all 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bx-chapter-pill:hover { border-color: var(--accent-border); color: var(--text-1); }
+.bx-chapter-pill.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent-hover));
+    color: var(--accent-ink); border-color: transparent;
+    box-shadow: 0 6px 18px -6px var(--accent-glow);
+}
+
+.bx-story__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.25fr);
+    gap: 22px;
+    align-items: start;
+}
+.bx-story__rail { display: flex; flex-direction: column; gap: 12px; }
+.bx-chapter {
+    position: relative;
+    padding: 18px 20px; border-radius: 18px;
+    border: 1px solid var(--border);
+    background: var(--bg-recessed);
+    cursor: pointer;
+    opacity: 0.62;
+    transform: translate3d(0, 0, 0);
+    transition: opacity 340ms ease, border-color 300ms ease, background 300ms ease,
+                transform 360ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 340ms ease;
+}
+.bx-chapter:hover { opacity: 0.92; border-color: var(--border-strong); }
+.bx-chapter.active {
+    opacity: 1;
+    background: linear-gradient(135deg, var(--accent-soft), var(--bg-surface));
+    border-color: var(--accent-border);
+    transform: translate3d(6px, 0, 0);
+    box-shadow: var(--shadow-md), 0 0 26px -14px var(--accent-glow);
+}
+.bx-chapter__num {
+    display: inline-flex; align-items: center; gap: 6px; margin-bottom: 6px;
+    font-family: var(--font-mono); font-size: 0.64rem; font-weight: 700;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent);
+}
+.bx-chapter__title {
+    margin: 0 0 6px; font-family: var(--font-display); font-size: 1.05rem; font-weight: 700;
+    color: var(--text-1);
+}
+.bx-chapter__desc {
+    margin: 0 0 10px; font-size: 0.81rem; line-height: 1.55; color: var(--text-2);
+}
+.bx-chapter__tags { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 10px; }
+.bx-chapter__tag {
+    font-family: var(--font-mono); font-size: 0.6rem; padding: 2px 7px; border-radius: 6px;
+    background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-2);
+}
+.bx-chapter__bar {
+    height: 2px; width: 100%; border-radius: 99px; background: var(--ring-track); overflow: hidden;
+    margin-bottom: 10px;
+}
+.bx-chapter__bar i {
+    display: block; height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    transition: width 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bx-chapter.active .bx-chapter__bar i { width: 100%; }
+
+/* Sticky 3D Morphing Showcase Stage */
+.bx-stage-sticky {
+    position: sticky; top: 18px;
+    perspective: 1400px;
+}
+.bx-showcase-frame {
+    position: relative;
+    border-radius: 20px;
+    padding: 10px;
+    background: linear-gradient(155deg, var(--border-strong), var(--border) 60%, var(--accent-border));
+    box-shadow: var(--shadow-lg), 0 0 42px -18px var(--accent-glow);
+    transform: rotateY(-2deg) rotateX(1deg);
+    transform-style: preserve-3d;
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 420ms ease;
+    will-change: transform;
+}
+.bx-showcase-frame:hover {
+    transform: rotateY(0deg) rotateX(0deg) scale(1.012);
+}
+.bx-showcase-chrome {
+    display: flex; align-items: center; gap: 7px;
+    padding: 8px 12px; border-radius: 13px 13px 0 0;
+    background: var(--bg-surface-solid); border-bottom: 1px solid var(--border);
+}
+.bx-chrome-dots { display: inline-flex; gap: 5px; }
+.bx-chrome-dots i { width: 8px; height: 8px; border-radius: 99px; background: var(--border-strong); }
+.bx-chrome-dots i:first-child { background: #FF5F57; }
+.bx-chrome-dots i:nth-child(2) { background: #FEBC2E; }
+.bx-chrome-dots i:nth-child(3) { background: #28C840; }
+.bx-chrome-url {
+    flex: 1; text-align: center; font-family: var(--font-mono); font-size: 0.65rem;
+    color: var(--text-3); background: var(--bg-recessed); padding: 3px 10px;
+    border-radius: 99px; border: 1px solid var(--border);
+}
+.bx-showcase-viewport {
+    position: relative; aspect-ratio: 16 / 10; width: 100%;
+    overflow: hidden; border-radius: 0 0 13px 13px; background: #07090F;
+}
+.bx-shot {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top;
+    opacity: 0; transform: scale(1.06) translate3d(0, 14px, 0); filter: blur(6px);
+    transition: opacity 560ms cubic-bezier(0.22, 1, 0.36, 1),
+                transform 680ms cubic-bezier(0.22, 1, 0.36, 1),
+                filter 500ms ease;
+    pointer-events: none;
+}
+.bx-shot.active {
+    opacity: 1; transform: scale(1) translate3d(0, 0, 0); filter: blur(0);
+}
+.bx-showcase-caption {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 12px 14px 4px;
+}
+.bx-showcase-caption__title { font-size: 0.86rem; font-weight: 700; color: var(--text-1); }
+.bx-showcase-caption__sub { font-size: 0.72rem; color: var(--text-2); }
+
+/* Floating HUD Callout Chips over Showcase Image */
+.bx-float-chip {
+    position: absolute; z-index: 5;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 11px; border-radius: 99px;
+    background: var(--bg-topbar);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid var(--accent-border);
+    box-shadow: var(--shadow-md);
+    font-family: var(--font-mono); font-size: 0.63rem; font-weight: 700; color: var(--text-1);
+    animation: bxFloatChip 4.4s ease-in-out infinite alternate;
+    pointer-events: none;
+}
+.bx-float-chip--tl { top: 48px; left: -12px; }
+.bx-float-chip--br { bottom: 64px; right: -12px; animation-delay: 1.4s; border-color: var(--ok-border); }
+.bx-float-chip i { width: 6px; height: 6px; border-radius: 99px; background: var(--accent-2); box-shadow: 0 0 8px var(--accent-2); }
+@keyframes bxFloatChip {
+    from { transform: translate3d(0, 0, 24px); }
+    to   { transform: translate3d(0, -8px, 24px); }
+}
+
+/* ── GLOWING PIPELINE ENERGY TRACK ────────────────────────────────────── */
+.vx-stepper { position: relative; }
+.vx-stepper::before {
+    content: ""; position: absolute; left: 24px; right: 24px; top: 50%; height: 2px;
+    transform: translateY(-50%); background: var(--border); z-index: 0; border-radius: 99px;
+}
+.vx-step { z-index: 1; }
+.vx-step.active {
+    box-shadow: 0 12px 30px -12px var(--accent-glow), 0 0 0 1px var(--accent-border) inset !important;
+}
+
+/* ── FLOATING PRESENTER MODE HUD ──────────────────────────────────────── */
+body.bx-presenting .vx-sidebar { width: 0 !important; min-width: 0 !important; opacity: 0; padding: 0; border: 0 !important; pointer-events: none; }
+body.bx-presenting .vx-shell { gap: 0; }
+body.bx-presenting .vx-console-drawer { display: none !important; }
+body.bx-presenting .vx-viewport { padding-bottom: 110px !important; }
+
+.bx-presenter-hud {
+    position: fixed; left: 50%; bottom: 22px; z-index: 90;
+    transform: translate3d(-50%, 120px, 0); opacity: 0; pointer-events: none;
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; border-radius: 99px;
+    background: var(--bg-elevated);
+    backdrop-filter: blur(26px) saturate(170%);
+    -webkit-backdrop-filter: blur(26px) saturate(170%);
+    border: 1px solid var(--accent-border);
+    box-shadow: var(--shadow-lg), 0 0 36px -12px var(--accent-glow);
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+}
+body.bx-presenting .bx-presenter-hud {
+    transform: translate3d(-50%, 0, 0); opacity: 1; pointer-events: auto;
+}
+.bx-hud-slide {
+    font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700;
+    color: var(--text-1); padding: 0 8px; white-space: nowrap;
+}
+.bx-hud-dots { display: flex; gap: 5px; align-items: center; }
+.bx-hud-dots i {
+    width: 7px; height: 7px; border-radius: 99px; background: var(--border-strong);
+    cursor: pointer; transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), background 200ms ease;
+}
+.bx-hud-dots i.active { width: 22px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+
+.bx-present-btn {
+    background: linear-gradient(135deg, var(--accent-soft), var(--ok-soft)) !important;
+    border: 1px solid var(--accent-border) !important;
+    color: var(--text-1) !important;
+}
+.bx-present-btn:hover { box-shadow: 0 0 20px -6px var(--accent-glow) !important; }
+
+/* Responsive tuning */
+@media (max-width: 1560px) {
+    .bx-beta-chip { display: none !important; }
+    .vx-topbar__title { white-space: nowrap; }
+}
+@media (max-width: 1120px) {
+    .bx-hero--cinema, .bx-story__grid { grid-template-columns: 1fr; }
+    .bx-stage-sticky { position: relative; top: 0; }
+    .bx-showcase-frame { transform: none; }
+    .bx-float-chip { display: none; }
+}
+@media (max-width: 900px) {
+    .bx-hero--cinema { min-height: auto; padding: 20px 16px !important; }
+    .bx-story { padding: 14px; }
+    .bx-presenter-hud { bottom: 82px; max-width: 94vw; flex-wrap: wrap; justify-content: center; border-radius: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bx-blob, .bx-marquee__track, .bx-float-chip, .bx-scroll-pill i, .bx-hero-word { animation: none !important; }
+    .bx-shot, .bx-showcase-frame { transition: none !important; transform: none !important; filter: none !important; }
+}
