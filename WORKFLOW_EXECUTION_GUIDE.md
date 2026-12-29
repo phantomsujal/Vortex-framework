@@ -1,6 +1,10 @@
 # 🌪️ VORTEX FRAMEWORK: WORKFLOW & EXECUTION GUIDE
 ### Comprehensive End-to-End Operational Manual with Expected Terminal Outputs
 
+> **Online Demo-Only Edition:** https://vortex-framework.vercel.app (safe browser simulation with **Simple Guide** for beginners & **Full Lab** mode for lectures)
+> **Real Tool Download:** https://github.com/phantomsujal/vortex-framework (`git clone https://github.com/phantomsujal/vortex-framework.git && cd vortex-framework && sudo ./setup.sh`)
+> **Classroom Lesson Plans:** [documentation/TEACHING_GUIDE.md](documentation/TEACHING_GUIDE.md)
+
 ---
 
 ## 📖 Executive Summary

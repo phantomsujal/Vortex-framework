@@ -7,12 +7,14 @@
 const socket = io();
 
 const THEME_META = {
-    'abyss':        { label: 'Obsidian Abyss', isLight: false },
-    'emerald-ops':  { label: 'Signal Noir',    isLight: false },
-    'sunset-synth': { label: 'Vapor Dusk',     isLight: false },
-    'titanium':     { label: 'Flight Deck',    isLight: false },
-    'aurora-light': { label: 'Prism Daylight', isLight: true  },
-    'paper':        { label: 'Warm Parchment', isLight: true  },
+    'abyss':        { label: 'Obsidian Abyss', isLight: false, env: 'Dark Room' },
+    'oled-stage':   { label: 'OLED Stage',     isLight: false, env: 'Pitch Dark' },
+    'emerald-ops':  { label: 'Signal Noir',    isLight: false, env: 'Dark Room' },
+    'sunset-synth': { label: 'Vapor Dusk',     isLight: false, env: 'Dim Room' },
+    'titanium':     { label: 'Flight Deck',    isLight: false, env: 'Dim Room' },
+    'aurora-light': { label: 'Prism Daylight', isLight: true,  env: 'Bright Room' },
+    'lecture-hall': { label: 'Lecture Hall',   isLight: true,  env: 'Projector' },
+    'paper':        { label: 'Warm Parchment', isLight: true,  env: 'Warm Light' },
 };
 
 const VIEW_META = {
@@ -92,6 +94,8 @@ const appState = {
     lastDarkTheme: 'abyss',
     lastLightTheme: 'aurora-light',
     density: document.documentElement.getAttribute('data-density') || 'comfortable',
+    scale: document.documentElement.getAttribute('data-scale') || 'normal',
+    displayEnv: document.documentElement.getAttribute('data-env') || 'standard',
     currentView: 'pipeline',
     activeStage: 1,
     pipelineStrategy: null,
@@ -230,6 +234,65 @@ function applyThemeUI() {
     if (quickBtn) {
         quickBtn.title = meta.isLight ? 'Switch to dark theme' : 'Switch to light theme';
     }
+    document.querySelectorAll('[data-env-theme]').forEach((el) => {
+        el.classList.toggle('active', el.getAttribute('data-env-theme') === t);
+    });
+}
+
+function setPresentationScale(mode) {
+    const s = mode === 'projector' ? 'projector' : 'normal';
+    appState.scale = s;
+    if (s === 'projector') document.documentElement.setAttribute('data-scale', 'projector');
+    else document.documentElement.removeAttribute('data-scale');
+    try { localStorage.setItem('vortex_beta_scale', s); } catch (_) {}
+    document.getElementById('scaleNormalBtn')?.classList.toggle('active', s === 'normal');
+    document.getElementById('scaleProjBtn')?.classList.toggle('active', s === 'projector');
+    document.getElementById('popoverScaleBtn')?.classList.toggle('active', s === 'projector');
+    document.getElementById('hudScaleBtn')?.classList.toggle('active', s === 'projector');
+    const popBtn = document.getElementById('popoverScaleBtn');
+    if (popBtn) popBtn.textContent = s === 'projector' ? 'Standard text' : 'A+ Projector';
+}
+
+const ENV_META = {
+    'standard':  { label: 'Studio' },
+    'projector': { label: 'Low-Q Projector' },
+    'lowlight':  { label: 'Low-Light' },
+    'bright':    { label: 'High-Glare' },
+};
+
+function setDisplayEnv(envMode) {
+    const mode = ENV_META[envMode] ? envMode : 'standard';
+    appState.displayEnv = mode;
+    if (mode === 'standard') document.documentElement.removeAttribute('data-env');
+    else document.documentElement.setAttribute('data-env', mode);
+    try { localStorage.setItem('vortex_beta_env', mode); } catch (_) {}
+    document.querySelectorAll('[data-env-opt]').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-env-opt') === mode);
+    });
+    const hudEnv = document.getElementById('hudEnvBtn');
+    if (hudEnv) hudEnv.textContent = mode === 'standard' ? 'Optics' : ENV_META[mode].label;
+    const summary = document.getElementById('bePreviewSummary');
+    if (summary) {
+        const tm = THEME_META[appState.theme] || THEME_META.abyss;
+        summary.textContent = `${tm.label} · ${ENV_META[mode].label}${appState.scale === 'projector' ? ' · A+' : ''}`;
+    }
+}
+
+function cycleDisplayEnv() {
+    const order = ['standard', 'projector', 'lowlight', 'bright'];
+    const next = order[(order.indexOf(appState.displayEnv) + 1) % order.length];
+    setDisplayEnv(next);
+}
+
+function applyRoomPreset(themeId, envMode, scaleMode) {
+    setTheme(themeId);
+    setDisplayEnv(envMode);
+    setPresentationScale(scaleMode || 'normal');
+}
+
+function toggleProjectorScale() {
+    setPresentationScale(appState.scale === 'projector' ? 'normal' : 'projector');
+    setDisplayEnv(appState.displayEnv);
 }
 
 function setTheme(themeId) {
@@ -240,6 +303,7 @@ function setTheme(themeId) {
         else appState.lastDarkTheme = themeId;
         try { localStorage.setItem('vortex_beta_theme', themeId); } catch (_) {}
         applyThemeUI();
+        setDisplayEnv(appState.displayEnv);
         closeThemePopover();
         window.dispatchEvent(new Event('bx-theme-changed'));
         if (appState.comprehensiveReport) {
@@ -570,11 +634,18 @@ const COMMANDS = [
     { label: 'Go to Extensions', cat: 'Plugins', run: () => switchView('plugins') },
     { label: 'Go to Diagnostics & Preferences', cat: 'System', run: () => switchView('system') },
     { label: 'Theme: Obsidian Abyss (Cosmic Dark)', cat: 'Appearance', run: () => setTheme('abyss') },
+    { label: 'Theme: OLED Stage (Pitch-Dark Auditorium)', cat: 'Appearance', run: () => setTheme('oled-stage') },
     { label: 'Theme: Signal Noir (Emerald Dark)', cat: 'Appearance', run: () => setTheme('emerald-ops') },
     { label: 'Theme: Vapor Dusk (Violet Dark)', cat: 'Appearance', run: () => setTheme('sunset-synth') },
     { label: 'Theme: Flight Deck (Cyan Dark)', cat: 'Appearance', run: () => setTheme('titanium') },
     { label: 'Theme: Prism Daylight (Frosted Light)', cat: 'Appearance', run: () => setTheme('aurora-light') },
+    { label: 'Theme: Lecture Hall (High-Contrast Projector)', cat: 'Appearance', run: () => setTheme('lecture-hall') },
     { label: 'Theme: Warm Parchment (Editorial Light)', cat: 'Appearance', run: () => setTheme('paper') },
+    { label: 'Toggle Projector Text Scale (A+ Back-Row)', cat: 'Appearance', run: () => toggleProjectorScale() },
+    { label: 'Optics: Low-Quality Projector Mode', cat: 'Appearance', run: () => applyRoomPreset('lecture-hall', 'projector', 'projector') },
+    { label: 'Optics: Dark Room / Low-Light Mode', cat: 'Appearance', run: () => applyRoomPreset('oled-stage', 'lowlight', 'normal') },
+    { label: 'Optics: High-Glare / Sunlit Room Mode', cat: 'Appearance', run: () => applyRoomPreset('aurora-light', 'bright', 'normal') },
+    { label: 'Optics: Standard Studio Glass', cat: 'Appearance', run: () => setDisplayEnv('standard') },
     { label: 'Switch to Stable Studio v2 (/v2)', cat: 'View', run: () => { window.location.href = '/v2'; } },
     { label: 'Toggle Table Density (Compact / Comfortable)', cat: 'Appearance', run: () => toggleTableDensity() },
     { label: 'Export Full Audit Package (PDF/HTML/JSON/MD/CSV)', cat: 'Reports', run: () => quickGenerateReport() },
@@ -3332,6 +3403,8 @@ socket.on('wifite_wifi_restored', () => {
 // Boot
 applyThemeUI();
 setDensity(appState.density);
+setPresentationScale(appState.scale);
+setDisplayEnv(appState.displayEnv);
 initScrollEffects();
 (() => {
     const hash = window.location.hash.replace('#', '');

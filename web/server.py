@@ -211,28 +211,67 @@ def ui_v2_assets(path):
     """Serve static assets for Vortex UI v2."""
     return send_from_directory("public/v2", path)
 
+def _safe_send_from_dir(base_dir: Path, filename: str, allowed_suffixes=None):
+    """Strictly validate relative paths inside base_dir before serving."""
+    if not filename or "\x00" in filename or "\\" in filename:
+        return jsonify({"error": "Invalid path"}), 400
+    norm_parts = Path(filename).parts
+    if any(part in ("", "..") for part in norm_parts) or Path(filename).is_absolute():
+        return jsonify({"error": "Path traversal denied"}), 403
+    root = base_dir.resolve()
+    target = (root / filename).resolve()
+    try:
+        target.relative_to(root)
+    except ValueError:
+        return jsonify({"error": "Path traversal denied"}), 403
+    if allowed_suffixes is not None and target.suffix.lower() not in allowed_suffixes:
+        return jsonify({"error": "File type not permitted"}), 403
+    if not target.is_file():
+        return jsonify({"error": "Not found"}), 404
+    return send_from_directory(str(root), str(target.relative_to(root)))
+
 @app.route("/betaUI")
 @app.route("/betaUI/")
 @app.route("/beta")
 @app.route("/beta/")
 def ui_beta():
-    """Serve the next-gen Vortex Studio Beta UI (spatial glass, 6 themes, motion engine)."""
+    """Serve the next-gen Vortex Studio Beta UI (spatial glass, 8 env-adaptive themes, motion engine)."""
     return send_from_directory("public/betaUI", "index.html")
 
 @app.route("/betaUI/<path:path>")
 def ui_beta_assets(path):
-    """Serve static assets for Vortex Studio Beta UI."""
-    return send_from_directory("public/betaUI", path)
+    """Serve static assets for Vortex Studio Beta UI safely."""
+    return _safe_send_from_dir(BASE_DIR / "web" / "public" / "betaUI", path)
 
 @app.route("/docs-assets/<path:filename>")
 def docs_screenshot_assets(filename):
     """Serve project screenshots safely for the /betaUI presentation showcase."""
-    return send_from_directory(str(BASE_DIR / "documentation" / "screenshots"), filename)
+    return _safe_send_from_dir(
+        BASE_DIR / "documentation" / "screenshots",
+        filename,
+        allowed_suffixes={".png", ".jpg", ".jpeg", ".webp", ".svg"},
+    )
 
 @app.route("/docs-videos/<path:filename>")
 def docs_video_assets(filename):
     """Serve presentation walkthrough videos safely from documentation/videos/."""
-    return send_from_directory(str(BASE_DIR / "documentation" / "videos"), filename)
+    return _safe_send_from_dir(
+        BASE_DIR / "documentation" / "videos",
+        filename,
+        allowed_suffixes={".mp4", ".webm"},
+    )
+
+@app.route("/docs-handouts/<path:filename>")
+def docs_handout_assets(filename):
+    """Serve standalone offline keynote deck/handout artifacts safely from documentation/."""
+    allowed = {"Vortex_Framework_Keynote_Handout.pdf", "Vortex_Framework_Keynote_Deck.html"}
+    if filename not in allowed:
+        return jsonify({"error": "Resource not available"}), 403
+    return _safe_send_from_dir(
+        BASE_DIR / "documentation",
+        filename,
+        allowed_suffixes={".pdf", ".html"},
+    )
 
 @app.route("/css/<path:path>")
 def css(path):

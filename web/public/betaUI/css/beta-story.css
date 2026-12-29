@@ -445,12 +445,12 @@
     margin-bottom: 4px; color: var(--text-1); font-weight: 600;
 }
 .bs-pkt-card__url { color: var(--accent-2); word-break: break-all; margin-bottom: 3px; }
-.bs-pkt-card--cred .bs-pkt-card__url { color: #FF6B7E; }
+.bs-pkt-card--cred .bs-pkt-card__url { color: var(--danger); }
 .bs-pkt-card__meta { color: var(--text-3); font-size: 0.62rem; }
 .bs-leak-pill {
     display: inline-block; padding: 1px 6px; border-radius: 5px; margin-left: 4px;
-    background: rgba(255, 77, 109, 0.16); border: 1px solid rgba(255, 77, 109, 0.42);
-    color: #FF8FA3; font-size: 0.6rem;
+    background: var(--danger-soft); border: 1px solid var(--danger-border);
+    color: var(--danger); font-size: 0.6rem; font-weight: 600;
 }
 
 /* ── ACT 09: DEEP HEX SYNC MINI DEMO ──────────────────────────────────── */
@@ -664,6 +664,15 @@ body.bx-presenting.bs-notes-open .bs-notes-card {
         grid-template-columns: 1fr;
     }
     .bs-notes-card { bottom: 142px; }
+}
+@media print {
+    .vx-sidebar, .vx-topbar, .bx-aurora, .bs-nav-rail, .bx-presenter-hud, .bs-notes-card, .vx-console-drawer, .bx-mobile-dock {
+        display: none !important;
+    }
+    body, .vx-shell, .vx-main, .vx-viewport {
+        height: auto !important; overflow: visible !important; padding: 0 !important; background: #FFF !important; color: #000 !important;
+    }
+    .bs-act { break-inside: avoid; box-shadow: none !important; border: 1px solid #CBD5E1 !important; background: #FFF !important; }
 }
 @media (prefers-reduced-motion: reduce) {
     .bs-reveal { opacity: 1 !important; transform: none !important; transition: none !important; }

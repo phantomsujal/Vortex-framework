@@ -11,8 +11,12 @@
             try {
                 var t = localStorage.getItem('vortex_beta_theme') || 'abyss';
                 var d = localStorage.getItem('vortex_beta_density') || 'comfortable';
+                var s = localStorage.getItem('vortex_beta_scale') || 'normal';
+                var env = localStorage.getItem('vortex_beta_env') || 'standard';
                 document.documentElement.setAttribute('data-theme', t);
                 document.documentElement.setAttribute('data-density', d);
+                if (s === 'projector') document.documentElement.setAttribute('data-scale', 'projector');
+                if (env && env !== 'standard') document.documentElement.setAttribute('data-env', env);
             } catch (_) {}
         })();
     </script>
@@ -25,6 +29,7 @@
     <link rel="stylesheet" href="/betaUI/css/beta-present.css">
     <link rel="stylesheet" href="/betaUI/css/beta-story.css">
     <link rel="stylesheet" href="/betaUI/css/beta-theater.css">
+    <link rel="stylesheet" href="/betaUI/css/beta-env.css">
     <script src="/v2/vendor/socket.io.min.js"></script>
     <script src="/v2/vendor/xterm.js"></script>
     <script src="/v2/vendor/addon-fit.js"></script>
@@ -44,40 +49,68 @@
 <!-- Theme Picker Popover -->
 <div class="vx-theme-popover" id="themePopover" role="menu" aria-label="Appearance settings">
     <div class="vx-popover-head">
-        <span>Appearance</span>
-        <button class="vx-text-btn" onclick="setDensity(document.documentElement.getAttribute('data-density') === 'compact' ? 'comfortable' : 'compact')" id="popoverDensityBtn">Compact rows</button>
+        <span>Appearance &amp; Room Lighting</span>
+        <div class="vx-btn-group" style="gap:8px;">
+            <button class="vx-text-btn" onclick="toggleProjectorScale()" id="popoverScaleBtn" title="Boost text size for back-row visibility">A+ Projector</button>
+            <button class="vx-text-btn" onclick="setDensity(document.documentElement.getAttribute('data-density') === 'compact' ? 'comfortable' : 'compact')" id="popoverDensityBtn">Compact</button>
+        </div>
     </div>
-    <div class="vx-theme-grid vx-theme-grid--6">
+    <div class="vx-theme-grid vx-theme-grid--8">
         <button type="button" class="vx-theme-card" data-theme-opt="abyss" onclick="setTheme('abyss')">
             <span class="vx-theme-swatch" style="--sw-bg:#06080E;--sw-card:#111622;--sw-acc:#6094FF;--sw-ink:#F2F5FA;"></span>
             <span class="vx-theme-card__name">Abyss</span>
-            <span class="vx-theme-card__kind">Cosmic</span>
+            <span class="vx-theme-card__kind">Dark</span>
+        </button>
+        <button type="button" class="vx-theme-card" data-theme-opt="oled-stage" onclick="setTheme('oled-stage')">
+            <span class="vx-theme-swatch" style="--sw-bg:#000000;--sw-card:#0B0E15;--sw-acc:#38BDF8;--sw-ink:#FFFFFF;"></span>
+            <span class="vx-theme-card__name">OLED</span>
+            <span class="vx-theme-card__kind">Stage</span>
         </button>
         <button type="button" class="vx-theme-card" data-theme-opt="emerald-ops" onclick="setTheme('emerald-ops')">
             <span class="vx-theme-swatch" style="--sw-bg:#060B09;--sw-card:#0D1814;--sw-acc:#10F5A0;--sw-ink:#EEFAF4;"></span>
-            <span class="vx-theme-card__name">Signal Noir</span>
-            <span class="vx-theme-card__kind">Emerald</span>
+            <span class="vx-theme-card__name">Signal</span>
+            <span class="vx-theme-card__kind">Dark</span>
         </button>
         <button type="button" class="vx-theme-card" data-theme-opt="sunset-synth" onclick="setTheme('sunset-synth')">
             <span class="vx-theme-swatch" style="--sw-bg:#0B0813;--sw-card:#181126;--sw-acc:#A78BFA;--sw-ink:#F7F2FF;"></span>
-            <span class="vx-theme-card__name">Vapor Dusk</span>
-            <span class="vx-theme-card__kind">Violet</span>
+            <span class="vx-theme-card__name">Vapor</span>
+            <span class="vx-theme-card__kind">Dim</span>
         </button>
         <button type="button" class="vx-theme-card" data-theme-opt="titanium" onclick="setTheme('titanium')">
             <span class="vx-theme-swatch" style="--sw-bg:#080E14;--sw-card:#101B26;--sw-acc:#22D3EE;--sw-ink:#ECF4FA;"></span>
-            <span class="vx-theme-card__name">Flight Deck</span>
-            <span class="vx-theme-card__kind">Cyan</span>
+            <span class="vx-theme-card__name">Flight</span>
+            <span class="vx-theme-card__kind">Dim</span>
         </button>
         <button type="button" class="vx-theme-card" data-theme-opt="aurora-light" onclick="setTheme('aurora-light')">
             <span class="vx-theme-swatch" style="--sw-bg:#F1F5FC;--sw-card:#FFFFFF;--sw-acc:#2555FF;--sw-ink:#0B1220;"></span>
             <span class="vx-theme-card__name">Prism</span>
-            <span class="vx-theme-card__kind">Light</span>
+            <span class="vx-theme-card__kind">Bright</span>
+        </button>
+        <button type="button" class="vx-theme-card" data-theme-opt="lecture-hall" onclick="setTheme('lecture-hall')">
+            <span class="vx-theme-swatch" style="--sw-bg:#EEF2F7;--sw-card:#FFFFFF;--sw-acc:#1D4ED8;--sw-ink:#090F1D;"></span>
+            <span class="vx-theme-card__name">Lecture</span>
+            <span class="vx-theme-card__kind">Projector</span>
         </button>
         <button type="button" class="vx-theme-card" data-theme-opt="paper" onclick="setTheme('paper')">
             <span class="vx-theme-swatch" style="--sw-bg:#F5F0E6;--sw-card:#FFFCF6;--sw-acc:#0F766E;--sw-ink:#1A1612;"></span>
-            <span class="vx-theme-card__name">Parchment</span>
+            <span class="vx-theme-card__name">Paper</span>
             <span class="vx-theme-card__kind">Warm</span>
         </button>
+    </div>
+    <div class="bx-env-presets" aria-label="Quick lighting presets">
+        <button type="button" class="bx-env-chip" data-env-theme="oled-stage" onclick="applyRoomPreset('oled-stage', 'lowlight', 'normal')">Low-Light</button>
+        <button type="button" class="bx-env-chip" data-env-theme="abyss" onclick="applyRoomPreset('abyss', 'standard', 'normal')">Studio Dark</button>
+        <button type="button" class="bx-env-chip" data-env-theme="lecture-hall" onclick="applyRoomPreset('lecture-hall', 'projector', 'projector')">Low-Q Proj</button>
+        <button type="button" class="bx-env-chip" data-env-theme="aurora-light" onclick="applyRoomPreset('aurora-light', 'bright', 'normal')">High-Glare</button>
+    </div>
+    <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
+        <span style="font-family:var(--font-mono);font-size:0.6rem;font-weight:700;color:var(--text-3);text-transform:uppercase;letter-spacing:0.06em;">Optical Display Profile</span>
+        <div class="be-env-row">
+            <button type="button" class="be-env-btn active" data-env-opt="standard" onclick="setDisplayEnv('standard')">Studio</button>
+            <button type="button" class="be-env-btn" data-env-opt="projector" onclick="setDisplayEnv('projector')">Projector</button>
+            <button type="button" class="be-env-btn" data-env-opt="lowlight" onclick="setDisplayEnv('lowlight')">Low-Light</button>
+            <button type="button" class="be-env-btn" data-env-opt="bright" onclick="setDisplayEnv('bright')">Sunlit</button>
+        </div>
     </div>
 </div>
 
@@ -535,7 +568,7 @@
                         <span class="bx-marquee__pill c-info"><i></i>5-LAYER HTTPS TRACKING</span>
                         <span class="bx-marquee__pill"><i></i>PDML + SYNC HEX/ASCII</span>
                         <span class="bx-marquee__pill c-warn"><i></i>AIRCRACK &amp; HASHCAT 22000</span>
-                        <span class="bx-marquee__pill c-ok"><i></i>6 SIGNATURE THEMES</span>
+                        <span class="bx-marquee__pill c-ok"><i></i>8 ROOM-ADAPTIVE THEMES</span>
                         <span class="bx-marquee__pill c-info"><i></i>PDF / HTML / JSON REPORTS</span>
                         <span class="bx-marquee__pill"><i></i>REAL PTY · SUDO WIFITE</span>
                         <span class="bx-marquee__pill c-ok"><i></i>AUTO AIRMON-NG RECOVERY</span>
@@ -543,7 +576,7 @@
                         <span class="bx-marquee__pill c-info"><i></i>5-LAYER HTTPS TRACKING</span>
                         <span class="bx-marquee__pill"><i></i>PDML + SYNC HEX/ASCII</span>
                         <span class="bx-marquee__pill c-warn"><i></i>AIRCRACK &amp; HASHCAT 22000</span>
-                        <span class="bx-marquee__pill c-ok"><i></i>6 SIGNATURE THEMES</span>
+                        <span class="bx-marquee__pill c-ok"><i></i>8 ROOM-ADAPTIVE THEMES</span>
                         <span class="bx-marquee__pill c-info"><i></i>PDF / HTML / JSON REPORTS</span>
                     </div>
                 </div>
@@ -573,7 +606,7 @@
                         <div>
                             <span class="bs-eyebrow bs-eyebrow--ok"><i></i>Full Demo Walkthrough · Clean &amp; Uncluttered</span>
                             <h3 class="bs-title">End-to-End Tools Execution Demo (First to Last)</h3>
-                            <p class="bs-subtitle">Just like a clean screen recording — zero pop-ups or overlays covering the UI. Covers <strong>Stage 01–04, Wifite PTY, Capture Vault, Feed, Web Traffic, Flow Map, Table, Deep Inspector, Report Studio, Real PDF Export, Plugins &amp; 6 Themes</strong>.</p>
+                            <p class="bs-subtitle">Just like a clean screen recording — zero pop-ups or overlays covering the UI. Covers <strong>Stage 01–04, Wifite PTY, Capture Vault, Feed, Web Traffic, Flow Map, Table, Deep Inspector, Report Studio, Real PDF Export, Plugins &amp; 8 Themes</strong>.</p>
                         </div>
                         <div class="bt-source-switch" role="group" aria-label="Select demo video">
                             <button type="button" class="bt-src-btn active" id="btSrcNew" onclick="window.BetaTheater.switchSource('new')">Full Walkthrough (15 Parts)</button>
@@ -610,7 +643,7 @@
                 <section class="bs-act bs-act--danger bs-reveal" id="bs-why" aria-label="Why Vortex was created">
                     <div class="bs-act__head">
                         <div>
-                            <span class="bs-eyebrow bs-eyebrow--danger"><i></i>Act 02 · Problem Statement &amp; Motivation</span>
+                            <span class="bs-eyebrow bs-eyebrow--danger"><i></i>Act 03 · Problem Statement &amp; Motivation</span>
                             <h3 class="bs-title">The World Without Vortex — Why We Drafted It</h3>
                             <p class="bs-subtitle">Running a single wireless &amp; MITM lab traditionally meant juggling 6 fragile terminal windows, broken Wi-Fi drivers, unreadable packet floods, and zero reporting. Students fought Linux tooling instead of learning security.</p>
                         </div>
@@ -658,7 +691,7 @@
                 <section class="bs-act bs-reveal" id="bs-tools" aria-label="Architecture and tools used">
                     <div class="bs-act__head">
                         <div>
-                            <span class="bs-eyebrow"><i></i>Act 03 · Architecture &amp; Toolchain</span>
+                            <span class="bs-eyebrow"><i></i>Act 04 · Architecture &amp; Toolchain</span>
                             <h3 class="bs-title">How Vortex Works &amp; Every Tool Inside</h3>
                             <p class="bs-subtitle">Deterministic 4-stage pipeline backed by modular shell drivers, a real-time Socket.IO bridge, a dynamic plugin engine, and 5 one-command CLI workflows.</p>
                         </div>
@@ -734,7 +767,7 @@
                 <section class="bs-act bs-reveal" id="bs-checks" aria-label="Preflight environment checks">
                     <div class="bs-act__head">
                         <div>
-                            <span class="bs-eyebrow"><i></i>Act 04 · Session 01 · Preflight Verification</span>
+                            <span class="bs-eyebrow"><i></i>Act 05 · Session 01 · Preflight Verification</span>
                             <h3 class="bs-title">How Environment &amp; Hardware Checks Run</h3>
                             <p class="bs-subtitle">Before sending a single packet, Vortex verifies root privileges, confirms every required binary is executable in <code>PATH</code> (including <code>/usr/sbin</code>), and profiles wireless vs Ethernet hardware.</p>
                         </div>
@@ -780,7 +813,7 @@
                 <section class="bs-act bs-reveal" id="bs-attack" aria-label="Recon, scanning APs, and launching attacks">
                     <div class="bs-act__head">
                         <div>
-                            <span class="bs-eyebrow"><i></i>Act 05 · Session 02 · Recon &amp; Attack Execution</span>
+                            <span class="bs-eyebrow"><i></i>Act 06 · Session 02 · Recon &amp; Attack Execution</span>
                             <h3 class="bs-title">Scanning APs &amp; Launching Native <code>sudo wifite</code></h3>
                             <p class="bs-subtitle">Discover nearby 2.4/5 GHz access points cleanly via <code>nmcli</code>, or launch real interactive <code>sudo wifite</code> inside a true browser PTY with native <code>Ctrl+C</code> target selection and automatic Wi-Fi card recovery.</p>
                         </div>
@@ -819,7 +852,7 @@
                 <section class="bs-act bs-reveal" id="bs-crack" aria-label="Cracking, parsing keys, and connecting to network">
                     <div class="bs-act__head">
                         <div>
-                            <span class="bs-eyebrow"><i></i>Act 06 · Session 03 · Vault, Cracking &amp; Interconnect</span>
+                            <span class="bs-eyebrow"><i></i>Act 07 · Session 03 · Vault, Cracking &amp; Interconnect</span>
                             <h3 class="bs-title">Parsing Handshakes, Testing Keys &amp; Joining the Subnet</h3>
                             <p class="bs-subtitle">Captured <code>.cap</code> / <code>.pcap</code> / <code>.hc22000</code> files appear inside the Capture Vault with instant <strong>Quick Peek</strong> metadata. Test passphrase strength offline, parse the recovered key automatically, and connect cleanly via DHCP.</p>
                         </div>
@@ -869,7 +902,7 @@
                 <section class="bs-act bs-reveal" id="bs-arp" aria-label="Host discovery and interactive ARP spoof stream">
                     <div class="bs-act__head">
                         <div>
-                            <span class="bs-eyebrow bs-eyebrow--danger"><i></i>Act 07 · Session 04 · Subnet Discovery &amp; Live ARP Spoof</span>
+                            <span class="bs-eyebrow bs-eyebrow--danger"><i></i>Act 08 · Session 04 · Subnet Discovery &amp; Live ARP Spoof</span>
                             <h3 class="bs-title">Discover Connected Hosts &amp; Watch ARP Poisoning Live</h3>
                             <p class="bs-subtitle">Now inside the subnet, Bettercap maps every active IP, MAC, and vendor. Toggle between <strong>Normal Routing</strong> and <strong>Full-Duplex ARP Spoof</strong> to visualize how forged ARP replies reroute traffic cleanly through Vortex.</p>
                         </div>
@@ -965,7 +998,7 @@
                 <section class="bs-act bs-act--danger bs-reveal" id="bs-mitm" aria-label="Live web traffic and credential exposure">
                     <div class="bs-act__head">
                         <div>
-                            <span class="bs-eyebrow bs-eyebrow--danger"><i></i>Act 08 · Session 05 · Live Web Traffic &amp; Credentials</span>
+                            <span class="bs-eyebrow bs-eyebrow--danger"><i></i>Act 09 · Session 05 · Live Web Traffic &amp; Credentials</span>
                             <h3 class="bs-title">Color-Coded Web Traffic, HTTPS Domains &amp; Login Leaks</h3>
                             <p class="bs-subtitle">Browser-only mode strips noisy background traffic so classrooms see exactly which websites load — even over HTTPS via 5-layer hostname correlation — and immediately catches unencrypted HTTP login forms and session cookies.</p>
                         </div>
@@ -1038,7 +1071,7 @@
                 <section class="bs-act bs-reveal" id="bs-hex" aria-label="Deep packet content inspector">
                     <div class="bs-act__head">
                         <div>
-                            <span class="bs-eyebrow"><i></i>Act 09 · Session 06 · Forensics</span>
+                            <span class="bs-eyebrow"><i></i>Act 10 · Session 06 · Forensics</span>
                             <h3 class="bs-title">Inside Every Frame: PDML Tree + Synced Hex/ASCII</h3>
                             <p class="bs-subtitle">Click any captured row to open the Wireshark-fidelity Deep Packet Inspector powered by <code>tshark -T pdml</code> and <code>-x</code>. Try the interactive byte-sync mini-demo below!</p>
                         </div>
@@ -1079,7 +1112,7 @@
                 <section class="bs-act bs-act--vpn bs-reveal" id="bs-vpn" aria-label="VPN protection before and after simulator">
                     <div class="bs-act__head">
                         <div>
-                            <span class="bs-eyebrow bs-eyebrow--ok"><i></i>Act 10 · The Defense Moment · Interactive Classroom Demo</span>
+                            <span class="bs-eyebrow bs-eyebrow--ok"><i></i>Act 11 · The Defense Moment · Interactive Classroom Demo</span>
                             <h3 class="bs-title">How a VPN Ciphers Everything in Transit</h3>
                             <p class="bs-subtitle">Flip the switch below live in front of students or judges to compare exactly what an ARP spoofer sees on Vortex <strong>without</strong> a VPN versus <strong>with</strong> WireGuard / OpenVPN encryption.</p>
                         </div>
@@ -1125,7 +1158,7 @@
                 <section class="bs-act bs-reveal" id="bs-report" aria-label="Generated executive report studio">
                     <div class="bs-act__head">
                         <div>
-                            <span class="bs-eyebrow"><i></i>Act 11 · Session 07 · Evidence → Action</span>
+                            <span class="bs-eyebrow"><i></i>Act 12 · Session 07 · Evidence → Action</span>
                             <h3 class="bs-title">Automated Executive Report Studio</h3>
                             <p class="bs-subtitle">Every flagged packet, handshake, and capture archive compiles automatically into a graded security assessment report mapped to <strong>CWE / OWASP / NIST / CIS</strong> — ready to hand to administrators or grade in class.</p>
                         </div>
@@ -1251,6 +1284,8 @@
                             <p>Copyright (c) 2026 The Vortex Framework Contributors. Permission is granted free of charge for academic labs, cyber clubs, classrooms, and authorized defensive assessments. Clone → run <code>sudo ./setup.sh</code> → launch <code>./vortex.sh web</code> → teach defensively.</p>
                         </div>
                         <div class="vx-btn-group">
+                            <a href="/docs-handouts/Vortex_Framework_Keynote_Handout.pdf" target="_blank" class="vx-btn vx-btn--ghost vx-btn--sm">Handout PDF</a>
+                            <a href="/docs-handouts/Vortex_Framework_Keynote_Deck.html" target="_blank" class="vx-btn vx-btn--ghost vx-btn--sm">Offline Deck</a>
                             <button type="button" class="vx-btn vx-btn--ghost vx-btn--sm" onclick="window.BetaFX.togglePresenterMode(true)">Restart Keynote</button>
                             <button type="button" class="vx-btn vx-btn--primary vx-btn--sm" onclick="window.BetaStory.jumpToEl('bs-live-ops')">Jump to Live Pipeline ↓</button>
                         </div>
@@ -2226,39 +2261,86 @@
                             <button type="button" class="vx-theme-card" data-theme-opt="abyss" onclick="setTheme('abyss')">
                                 <span class="vx-theme-swatch" style="--sw-bg:#06080E;--sw-card:#111622;--sw-acc:#6094FF;--sw-ink:#F2F5FA;"></span>
                                 <span class="vx-theme-card__name">Obsidian Abyss</span>
-                                <span class="vx-theme-card__kind">Cosmic sapphire &amp; luminous mint</span>
+                                <span class="vx-theme-card__kind">Dark room · Sapphire</span>
+                            </button>
+                            <button type="button" class="vx-theme-card" data-theme-opt="oled-stage" onclick="setTheme('oled-stage')">
+                                <span class="vx-theme-swatch" style="--sw-bg:#000000;--sw-card:#0B0E15;--sw-acc:#38BDF8;--sw-ink:#FFFFFF;"></span>
+                                <span class="vx-theme-card__name">OLED Stage</span>
+                                <span class="vx-theme-card__kind">Pitch-dark auditorium</span>
                             </button>
                             <button type="button" class="vx-theme-card" data-theme-opt="emerald-ops" onclick="setTheme('emerald-ops')">
                                 <span class="vx-theme-swatch" style="--sw-bg:#060B09;--sw-card:#0D1814;--sw-acc:#10F5A0;--sw-ink:#EEFAF4;"></span>
                                 <span class="vx-theme-card__name">Signal Noir</span>
-                                <span class="vx-theme-card__kind">Carbon matte &amp; phosphor emerald</span>
+                                <span class="vx-theme-card__kind">Dark room · Emerald</span>
                             </button>
                             <button type="button" class="vx-theme-card" data-theme-opt="sunset-synth" onclick="setTheme('sunset-synth')">
                                 <span class="vx-theme-swatch" style="--sw-bg:#0B0813;--sw-card:#181126;--sw-acc:#A78BFA;--sw-ink:#F7F2FF;"></span>
                                 <span class="vx-theme-card__name">Vapor Dusk</span>
-                                <span class="vx-theme-card__kind">Twilight violet &amp; coral rose</span>
+                                <span class="vx-theme-card__kind">Dim room · Violet</span>
                             </button>
                             <button type="button" class="vx-theme-card" data-theme-opt="titanium" onclick="setTheme('titanium')">
                                 <span class="vx-theme-swatch" style="--sw-bg:#080E14;--sw-card:#101B26;--sw-acc:#22D3EE;--sw-ink:#ECF4FA;"></span>
                                 <span class="vx-theme-card__name">Flight Deck</span>
-                                <span class="vx-theme-card__kind">Nordic titanium &amp; signal cyan</span>
+                                <span class="vx-theme-card__kind">Dim room · Cyan</span>
                             </button>
                             <button type="button" class="vx-theme-card" data-theme-opt="aurora-light" onclick="setTheme('aurora-light')">
                                 <span class="vx-theme-swatch" style="--sw-bg:#F1F5FC;--sw-card:#FFFFFF;--sw-acc:#2555FF;--sw-ink:#0B1220;"></span>
                                 <span class="vx-theme-card__name">Prism Daylight</span>
-                                <span class="vx-theme-card__kind">Frosted alabaster &amp; ultramarine</span>
+                                <span class="vx-theme-card__kind">Bright / sunlit room</span>
+                            </button>
+                            <button type="button" class="vx-theme-card" data-theme-opt="lecture-hall" onclick="setTheme('lecture-hall')">
+                                <span class="vx-theme-swatch" style="--sw-bg:#EEF2F7;--sw-card:#FFFFFF;--sw-acc:#1D4ED8;--sw-ink:#090F1D;"></span>
+                                <span class="vx-theme-card__name">Lecture Hall</span>
+                                <span class="vx-theme-card__kind">High-contrast projector</span>
                             </button>
                             <button type="button" class="vx-theme-card" data-theme-opt="paper" onclick="setTheme('paper')">
                                 <span class="vx-theme-swatch" style="--sw-bg:#F5F0E6;--sw-card:#FFFCF6;--sw-acc:#0F766E;--sw-ink:#1A1612;"></span>
                                 <span class="vx-theme-card__name">Warm Parchment</span>
-                                <span class="vx-theme-card__kind">Editorial cream &amp; botanical teal</span>
+                                <span class="vx-theme-card__kind">Warm indoor / print</span>
                             </button>
                         </div>
-                        <div class="vx-row-between" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
-                            <span class="vx-label" style="margin:0;">Data Table Density</span>
-                            <div class="vx-segmented vx-segmented--sm">
-                                <button type="button" class="vx-seg-btn" id="densComfort" onclick="setDensity('comfortable')">Comfortable</button>
-                                <button type="button" class="vx-seg-btn" id="densCompact" onclick="setDensity('compact')">Compact</button>
+                        <div class="vx-row-between" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);gap:12px;flex-wrap:wrap;">
+                            <div style="display:flex;align-items:center;gap:10px;">
+                                <span class="vx-label" style="margin:0;">Text Scale</span>
+                                <div class="vx-segmented vx-segmented--sm">
+                                    <button type="button" class="vx-seg-btn active" id="scaleNormalBtn" onclick="setPresentationScale('normal')">Standard</button>
+                                    <button type="button" class="vx-seg-btn" id="scaleProjBtn" onclick="setPresentationScale('projector')">A+ Projector</button>
+                                </div>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:10px;">
+                                <span class="vx-label" style="margin:0;">Data Table Density</span>
+                                <div class="vx-segmented vx-segmented--sm">
+                                    <button type="button" class="vx-seg-btn" id="densComfort" onclick="setDensity('comfortable')">Comfortable</button>
+                                    <button type="button" class="vx-seg-btn" id="densCompact" onclick="setDensity('compact')">Compact</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="be-preview-card" aria-label="Optical display optimizer and live contrast preview">
+                            <div class="be-preview-head">
+                                <strong>Room Lighting &amp; Projector Optimizer</strong>
+                                <span id="bePreviewSummary">Obsidian Abyss · Studio</span>
+                            </div>
+                            <div class="be-env-row">
+                                <button type="button" class="be-env-btn active" data-env-opt="standard" onclick="setDisplayEnv('standard')">Studio Glass</button>
+                                <button type="button" class="be-env-btn" data-env-opt="projector" onclick="setDisplayEnv('projector')">Low-Q Projector</button>
+                                <button type="button" class="be-env-btn" data-env-opt="lowlight" onclick="setDisplayEnv('lowlight')">Low-Light / Dim</button>
+                                <button type="button" class="be-env-btn" data-env-opt="bright" onclick="setDisplayEnv('bright')">High-Glare / Sun</button>
+                            </div>
+                            <div class="be-combo-grid">
+                                <button type="button" class="be-combo-btn" onclick="applyRoomPreset('lecture-hall','projector','projector')"><strong>Cheap Projector</strong><span>Lecture Hall · Crisp · A+</span></button>
+                                <button type="button" class="be-combo-btn" onclick="applyRoomPreset('abyss','projector','projector')"><strong>Dark Projector</strong><span>Abyss · Solid Borders · A+</span></button>
+                                <button type="button" class="be-combo-btn" onclick="applyRoomPreset('oled-stage','lowlight','normal')"><strong>Pitch-Dark Room</strong><span>OLED Stage · Zero Glare</span></button>
+                                <button type="button" class="be-combo-btn" onclick="applyRoomPreset('aurora-light','bright','normal')"><strong>Bright Sunlight</strong><span>Prism · High-Glare Shield</span></button>
+                            </div>
+                            <div class="be-swatch-strip" aria-label="Live contrast verification chips">
+                                <span class="be-chip">Primary</span>
+                                <span class="be-chip be-chip--t2">Secondary</span>
+                                <span class="be-chip be-chip--t3">Muted</span>
+                                <span class="be-chip be-chip--acc">Accent</span>
+                                <span class="be-chip be-chip--ok">Verified</span>
+                                <span class="be-chip be-chip--warn">Warning</span>
+                                <span class="be-chip be-chip--danger">Critical</span>
                             </div>
                         </div>
                     </div>
@@ -2324,6 +2406,8 @@
     <div class="bx-hud-dots" id="bxHudDots"></div>
     <span class="bx-hud-slide" id="bxHudSlide">1 / 14 · Vortex Intro</span>
     <button type="button" class="vx-btn vx-btn--primary vx-btn--xs" onclick="window.BetaFX.nextSlide()">Next →</button>
+    <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs" id="hudEnvBtn" onclick="cycleDisplayEnv()" title="Cycle optical room mode (Studio / Low-Q Projector / Low-Light / High-Glare)">Optics</button>
+    <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs" id="hudScaleBtn" onclick="toggleProjectorScale()" title="Toggle A+ Projector text size">A+</button>
     <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs" id="bsHudNotes" onclick="window.BetaStory.toggleNotes()">Notes</button>
     <button type="button" class="vx-btn vx-btn--ghost vx-btn--xs" id="bxHudAuto" onclick="window.BetaFX.togglePresenterAuto()">Auto-play</button>
     <button type="button" class="vx-btn vx-btn--danger vx-btn--xs" onclick="window.BetaFX.togglePresenterMode(false)">Exit</button>

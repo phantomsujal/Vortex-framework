@@ -1,0 +1,38 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": null,
+  "outputDirectory": "public",
+  "cleanUrls": true,
+  "redirects": [
+    { "source": "/betaUI", "destination": "/", "permanent": false },
+    { "source": "/beta", "destination": "/", "permanent": false },
+    { "source": "/v2", "destination": "/", "permanent": false },
+    { "source": "/bettercap", "destination": "/", "permanent": false },
+    { "source": "/deck", "destination": "/docs-handouts/Vortex_Framework_Keynote_Deck.html", "permanent": false },
+    { "source": "/handout.pdf", "destination": "/docs-handouts/Vortex_Framework_Keynote_Handout.pdf", "permanent": false }
+  ],
+  "headers": [
+    {
+      "source": "/docs-videos/(.*).webm",
+      "headers": [
+        { "key": "Content-Type", "value": "video/webm" },
+        { "key": "Accept-Ranges", "value": "bytes" },
+        { "key": "Cache-Control", "value": "public, max-age=86400" }
+      ]
+    },
+    {
+      "source": "/docs-assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=604800, immutable" }
+      ]
+    },
+    {
+      "source": "/docs-handouts/(.*).pdf",
+      "headers": [
+        { "key": "Content-Type", "value": "application/pdf" },
+        { "key": "Cache-Control", "value": "public, max-age=86400" }
+      ]
+    }
+  ]
+}

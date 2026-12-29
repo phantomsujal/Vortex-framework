@@ -1,30 +1,30 @@
 /* ==========================================================================
    VORTEX STUDIO — BETA UI OVERHAUL DESIGN SYSTEM
-   Spatial Glass · 6 Signature Themes · Spring Motion · Scroll Choreography
+   Spatial Glass · 8 Optical Themes · Spring Motion · Scroll Choreography
    Layered cleanly over beta.css — zero functional regressions.
    ========================================================================== */
 
-/* ── 6 SIGNATURE THEMES ───────────────────────────────────────────────── */
+/* ── 8 OPTICALLY TUNED THEMES ─────────────────────────────────────────── */
 
 /* 1. Obsidian Abyss (Default — Cosmic Deep Sapphire + Luminous Mint) */
 :root,
 [data-theme="abyss"] {
-    --bg-canvas: #06080E;
-    --bg-sidebar: rgba(11, 14, 23, 0.72);
-    --bg-topbar: rgba(10, 13, 21, 0.68);
-    --bg-surface: rgba(17, 22, 34, 0.74);
-    --bg-surface-solid: #111622;
-    --bg-elevated: rgba(25, 32, 48, 0.86);
-    --bg-recessed: rgba(8, 11, 18, 0.82);
-    --bg-table-head: rgba(14, 18, 29, 0.88);
-    --bg-hover: rgba(120, 160, 255, 0.075);
+    --bg-canvas: #060911;
+    --bg-sidebar: rgba(12, 16, 27, 0.80);
+    --bg-topbar: rgba(11, 15, 25, 0.78);
+    --bg-surface: rgba(18, 24, 38, 0.82);
+    --bg-surface-solid: #121826;
+    --bg-elevated: rgba(27, 35, 53, 0.92);
+    --bg-recessed: rgba(8, 12, 20, 0.88);
+    --bg-table-head: rgba(16, 21, 34, 0.94);
+    --bg-hover: rgba(120, 160, 255, 0.09);
 
-    --text-1: #F2F5FA;
-    --text-2: #A2AEC4;
-    --text-3: #68758E;
+    --text-1: #F4F7FC;
+    --text-2: #B7C4DA;
+    --text-3: #8A9BB8;
 
-    --border: rgba(148, 175, 255, 0.11);
-    --border-strong: rgba(148, 175, 255, 0.22);
+    --border: rgba(154, 180, 255, 0.16);
+    --border-strong: rgba(154, 180, 255, 0.30);
     --glass-highlight: rgba(255, 255, 255, 0.08);
 
     --accent: #6094FF;
@@ -77,12 +77,12 @@
     --bg-table-head: rgba(10, 19, 15, 0.9);
     --bg-hover: rgba(16, 245, 160, 0.07);
 
-    --text-1: #EEFAF4;
-    --text-2: #93B5A6;
-    --text-3: #5A7A6C;
+    --text-1: #F0FCF6;
+    --text-2: #A8CBB9;
+    --text-3: #7CA895;
 
-    --border: rgba(52, 211, 153, 0.13);
-    --border-strong: rgba(52, 211, 153, 0.28);
+    --border: rgba(52, 211, 153, 0.18);
+    --border-strong: rgba(52, 211, 153, 0.34);
     --glass-highlight: rgba(167, 243, 208, 0.07);
 
     --accent: #10F5A0;
@@ -120,12 +120,12 @@
     --bg-table-head: rgba(19, 13, 30, 0.9);
     --bg-hover: rgba(167, 139, 250, 0.085);
 
-    --text-1: #F7F2FF;
-    --text-2: #B8A9D1;
-    --text-3: #7A6C94;
+    --text-1: #F8F4FF;
+    --text-2: #C8BADE;
+    --text-3: #A190C2;
 
-    --border: rgba(196, 181, 253, 0.13);
-    --border-strong: rgba(196, 181, 253, 0.27);
+    --border: rgba(196, 181, 253, 0.18);
+    --border-strong: rgba(196, 181, 253, 0.34);
     --glass-highlight: rgba(245, 208, 254, 0.075);
 
     --accent: #A78BFA;
@@ -162,12 +162,12 @@
     --bg-table-head: rgba(12, 21, 30, 0.9);
     --bg-hover: rgba(34, 211, 238, 0.07);
 
-    --text-1: #ECF4FA;
-    --text-2: #92ACC2;
-    --text-3: #5B768F;
+    --text-1: #EFF6FC;
+    --text-2: #A7C2D8;
+    --text-3: #83A2BF;
 
-    --border: rgba(125, 211, 252, 0.12);
-    --border-strong: rgba(125, 211, 252, 0.26);
+    --border: rgba(125, 211, 252, 0.18);
+    --border-strong: rgba(125, 211, 252, 0.34);
     --glass-highlight: rgba(186, 230, 253, 0.08);
 
     --accent: #22D3EE;
@@ -188,22 +188,22 @@
 
 /* 5. Prism Daylight (Frosted Alabaster + Ultramarine Glass) */
 [data-theme="aurora-light"] {
-    --bg-canvas: #F1F5FC;
-    --bg-sidebar: rgba(255, 255, 255, 0.72);
-    --bg-topbar: rgba(248, 250, 255, 0.72);
-    --bg-surface: rgba(255, 255, 255, 0.80);
+    --bg-canvas: #E8EEF7;
+    --bg-sidebar: rgba(255, 255, 255, 0.88);
+    --bg-topbar: rgba(250, 252, 255, 0.90);
+    --bg-surface: rgba(255, 255, 255, 0.92);
     --bg-surface-solid: #FFFFFF;
-    --bg-elevated: rgba(255, 255, 255, 0.96);
-    --bg-recessed: rgba(235, 241, 250, 0.82);
-    --bg-table-head: rgba(243, 247, 253, 0.92);
-    --bg-hover: rgba(37, 85, 255, 0.05);
+    --bg-elevated: #FFFFFF;
+    --bg-recessed: rgba(232, 239, 250, 0.92);
+    --bg-table-head: rgba(226, 235, 248, 0.96);
+    --bg-hover: rgba(37, 85, 255, 0.065);
 
-    --text-1: #0B1220;
-    --text-2: #46546D;
-    --text-3: #6C7B96;
+    --text-1: #09111F;
+    --text-2: #2E3D56;
+    --text-3: #495975;
 
-    --border: rgba(15, 23, 42, 0.085);
-    --border-strong: rgba(15, 23, 42, 0.16);
+    --border: rgba(15, 23, 42, 0.14);
+    --border-strong: rgba(15, 23, 42, 0.25);
     --glass-highlight: rgba(255, 255, 255, 0.9);
 
     --accent: #2555FF;
@@ -250,22 +250,22 @@
 
 /* 6. Warm Parchment (Editorial Gallery Cream + Botanical Teal) */
 [data-theme="paper"] {
-    --bg-canvas: #F5F0E6;
-    --bg-sidebar: rgba(252, 249, 242, 0.76);
-    --bg-topbar: rgba(247, 242, 233, 0.76);
-    --bg-surface: rgba(255, 252, 246, 0.84);
+    --bg-canvas: #EFE8D9;
+    --bg-sidebar: rgba(253, 250, 243, 0.90);
+    --bg-topbar: rgba(249, 244, 234, 0.92);
+    --bg-surface: rgba(255, 252, 246, 0.94);
     --bg-surface-solid: #FFFCF6;
-    --bg-elevated: rgba(255, 255, 255, 0.96);
-    --bg-recessed: rgba(237, 230, 217, 0.80);
-    --bg-table-head: rgba(242, 236, 224, 0.92);
-    --bg-hover: rgba(15, 118, 110, 0.06);
+    --bg-elevated: #FFFFFF;
+    --bg-recessed: rgba(234, 226, 210, 0.90);
+    --bg-table-head: rgba(229, 220, 203, 0.95);
+    --bg-hover: rgba(15, 118, 110, 0.075);
 
-    --text-1: #1A1612;
-    --text-2: #574F46;
-    --text-3: #80766B;
+    --text-1: #17130F;
+    --text-2: #3F372F;
+    --text-3: #5D5349;
 
-    --border: rgba(28, 25, 23, 0.09);
-    --border-strong: rgba(28, 25, 23, 0.18);
+    --border: rgba(28, 25, 23, 0.15);
+    --border-strong: rgba(28, 25, 23, 0.27);
     --glass-highlight: rgba(255, 255, 255, 0.85);
 
     --accent: #0F766E;
@@ -293,6 +293,186 @@
     --hm-crit: #FECACA;
     color-scheme: light;
 }
+
+/* 7. Lecture Hall (Ultra-High-Contrast Daylight / Low-Quality Projector Mode) */
+[data-theme="lecture-hall"] {
+    --bg-canvas: #E2E8F0;
+    --bg-sidebar: #FFFFFF;
+    --bg-topbar: #FFFFFF;
+    --bg-surface: #FFFFFF;
+    --bg-surface-solid: #FFFFFF;
+    --bg-elevated: #FFFFFF;
+    --bg-recessed: #EEF2F6;
+    --bg-table-head: #DCE3EC;
+    --bg-hover: rgba(29, 78, 216, 0.08);
+
+    --text-1: #060B16;
+    --text-2: #172033;
+    --text-3: #334155;
+
+    --border: rgba(15, 23, 42, 0.24);
+    --border-strong: rgba(15, 23, 42, 0.38);
+    --glass-highlight: rgba(255, 255, 255, 1);
+
+    --accent: #1D4ED8;
+    --accent-2: #047857;
+    --accent-hover: #1E40AF;
+    --accent-ink: #FFFFFF;
+    --accent-soft: rgba(29, 78, 216, 0.10);
+    --accent-border: rgba(29, 78, 216, 0.45);
+    --accent-glow: rgba(29, 78, 216, 0.18);
+
+    --orb-1: rgba(29, 78, 216, 0.05);
+    --orb-2: rgba(4, 120, 87, 0.04);
+    --orb-3: rgba(14, 116, 144, 0.04);
+    --grid-dot: rgba(15, 23, 42, 0.055);
+    --spotlight: rgba(29, 78, 216, 0.06);
+
+    --ok: #047857;
+    --ok-soft: rgba(4, 120, 87, 0.10);
+    --ok-border: rgba(4, 120, 87, 0.42);
+    --warn: #92400E;
+    --warn-soft: rgba(180, 83, 9, 0.11);
+    --warn-border: rgba(180, 83, 9, 0.42);
+    --danger: #B91C1C;
+    --danger-solid: #B91C1C;
+    --danger-soft: rgba(185, 28, 28, 0.10);
+    --danger-border: rgba(185, 28, 28, 0.45);
+    --high: #9A3412;
+    --high-soft: rgba(194, 65, 12, 0.11);
+    --high-border: rgba(194, 65, 12, 0.42);
+    --info: #0369A1;
+    --ring-track: #CBD5E1;
+
+    --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.09);
+    --shadow-md: 0 8px 22px -12px rgba(15, 23, 42, 0.18);
+    --shadow-lg: 0 20px 48px -16px rgba(15, 23, 42, 0.24);
+    --topbar-shadow: 0 4px 16px -8px rgba(15, 23, 42, 0.16);
+    --backdrop-bg: rgba(15, 23, 42, 0.42);
+    --hm-low: #E2E8F0;
+    --hm-med: #FDE68A;
+    --hm-high: #FDBA74;
+    --hm-crit: #FCA5A5;
+    color-scheme: light;
+}
+
+/* 8. OLED Stage (True-Black Pitch-Dark Auditorium / Zero Glare) */
+[data-theme="oled-stage"] {
+    --bg-canvas: #000000;
+    --bg-sidebar: rgba(10, 13, 20, 0.96);
+    --bg-topbar: rgba(9, 12, 18, 0.95);
+    --bg-surface: rgba(14, 19, 29, 0.96);
+    --bg-surface-solid: #0E131D;
+    --bg-elevated: rgba(20, 26, 40, 0.98);
+    --bg-recessed: rgba(6, 9, 14, 0.98);
+    --bg-table-head: rgba(13, 17, 26, 0.99);
+    --bg-hover: rgba(56, 189, 248, 0.10);
+
+    --text-1: #F8FAFC;
+    --text-2: #C2CEE0;
+    --text-3: #94A3B8;
+
+    --border: rgba(148, 163, 184, 0.22);
+    --border-strong: rgba(148, 163, 184, 0.38);
+    --glass-highlight: rgba(255, 255, 255, 0.07);
+
+    --accent: #38BDF8;
+    --accent-2: #34D399;
+    --accent-hover: #7DD3FC;
+    --accent-ink: #03131E;
+    --accent-soft: rgba(56, 189, 248, 0.15);
+    --accent-border: rgba(56, 189, 248, 0.48);
+    --accent-glow: rgba(56, 189, 248, 0.28);
+
+    --orb-1: rgba(56, 189, 248, 0.10);
+    --orb-2: rgba(52, 211, 153, 0.08);
+    --orb-3: rgba(99, 102, 241, 0.08);
+    --grid-dot: rgba(148, 163, 184, 0.05);
+    --spotlight: rgba(56, 189, 248, 0.12);
+
+    --ok: #34D399;
+    --ok-soft: rgba(52, 211, 153, 0.13);
+    --ok-border: rgba(52, 211, 153, 0.42);
+    --warn: #FBBF24;
+    --warn-soft: rgba(251, 191, 36, 0.13);
+    --warn-border: rgba(251, 191, 36, 0.40);
+    --danger: #FF5C77;
+    --danger-solid: #E11D48;
+    --danger-soft: rgba(255, 92, 119, 0.15);
+    --danger-border: rgba(255, 92, 119, 0.44);
+    --info: #38BDF8;
+    --ring-track: rgba(255, 255, 255, 0.11);
+
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.6);
+    --shadow-md: 0 14px 36px -14px rgba(0, 0, 0, 0.9);
+    --shadow-lg: 0 28px 80px -18px rgba(0, 0, 0, 0.95);
+    --topbar-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.9);
+    --backdrop-bg: rgba(0, 0, 0, 0.82);
+    color-scheme: dark;
+}
+
+/* Disable washed-out blur on Lecture Hall projector mode for razor clarity */
+[data-theme="lecture-hall"] .bx-orb { opacity: 0.32; filter: blur(110px); }
+[data-theme="lecture-hall"] .vx-sidebar,
+[data-theme="lecture-hall"] .vx-topbar,
+[data-theme="lecture-hall"] .vx-card,
+[data-theme="lecture-hall"] .vx-kpi,
+[data-theme="lecture-hall"] .bs-act,
+[data-theme="lecture-hall"] .bs-nav-rail {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+[data-theme="lecture-hall"] .bx-hero--cinema {
+    background: linear-gradient(135deg, #FFFFFF 0%, #F1F5FF 65%, #ECFDF5 100%) !important;
+}
+[data-theme="lecture-hall"] .bx-hero-word {
+    background: linear-gradient(125deg, #090F1D 20%, #1D4ED8 74%, #047857 100%);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+}
+[data-theme="lecture-hall"] .bx-constellation { opacity: 0.32; }
+[data-theme="lecture-hall"] .bx-blob { opacity: 0.14; }
+
+/* ── PRESENTATION / PROJECTOR SCALE (Back-Row Readability Toggle A+) ───── */
+html[data-scale="projector"] {
+    font-size: 17.5px;
+}
+html[data-scale="projector"] .bs-subtitle,
+html[data-scale="projector"] .bs-ps-item p,
+html[data-scale="projector"] .bs-why-card p,
+html[data-scale="projector"] .bs-campus-card p {
+    font-size: 0.9rem !important;
+    line-height: 1.58 !important;
+}
+html[data-scale="projector"] .vx-card,
+html[data-scale="projector"] .bs-act,
+html[data-scale="projector"] .bs-panel {
+    border-color: var(--border-strong) !important;
+}
+html[data-scale="projector"] .bs-badge,
+html[data-scale="projector"] .bs-eyebrow {
+    font-size: 0.7rem !important;
+}
+html[data-scale="projector"] .vx-nav__label {
+    font-size: 0.76rem !important;
+}
+
+/* Environment Quick-Preset Pills */
+.bx-env-presets {
+    display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px;
+    padding-top: 10px; border-top: 1px solid var(--border);
+}
+.bx-env-chip {
+    flex: 1 0 auto;
+    padding: 5px 9px; border-radius: 99px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-recessed); color: var(--text-2);
+    font-family: var(--font-mono); font-size: 0.61rem; font-weight: 600;
+    cursor: pointer; white-space: nowrap;
+    transition: all 160ms ease;
+}
+.bx-env-chip:hover { color: var(--text-1); border-color: var(--accent-border); }
+.bx-env-chip.active { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 
 /* Smooth theme crossfade across surfaces */
 html {
@@ -643,15 +823,15 @@ body {
 }
 
 .vx-theme-popover {
-    width: 340px !important;
+    width: 390px !important;
     background: var(--bg-elevated) !important;
     backdrop-filter: blur(24px) saturate(160%);
     border: 1px solid var(--border-strong) !important;
     border-radius: 18px !important;
     box-shadow: var(--shadow-lg) !important;
 }
-.vx-theme-grid--6 { grid-template-columns: repeat(3, 1fr) !important; }
-.vx-theme-grid--wide { grid-template-columns: repeat(3, 1fr) !important; }
+.vx-theme-grid--6, .vx-theme-grid--8 { grid-template-columns: repeat(4, 1fr) !important; gap: 6px !important; }
+.vx-theme-grid--wide { grid-template-columns: repeat(4, 1fr) !important; }
 .vx-theme-card { border-radius: 13px !important; transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease !important; }
 .vx-theme-card:hover { transform: translateY(-2px); }
 

@@ -1,18 +1,30 @@
 # 🌪️ THE VORTEX FRAMEWORK — OPERATOR & USER MANUAL
-### Complete Guide to Installing, Starting, Using, and Stopping the Framework
+### Complete Guide to Online Demo, Installing, Starting, Using, and Stopping the Framework
 
 ---
 
-## 1. System Prerequisites & Installation
+## 0. Online Demonstration-Only Edition (Zero Installation)
 
-### Supported Platforms
+Before installing Linux tools, educators and students can explore **100% safe simulated demos** right in any browser:
+- **Live Demo Site:** https://vortex-framework.vercel.app *(includes **Simple Guide** for young students/beginners, **Full Lab** interactive simulation, **Teaching Guide**, and **Get Real Tool** setup modal)*
+- **Standalone Slide Deck:** https://vortex-framework.vercel.app/deck
+- **Printable PDF Handout:** https://vortex-framework.vercel.app/handout.pdf
+
+See [TEACHING_GUIDE.md](TEACHING_GUIDE.md) for 10-minute, 25-minute, and 45-minute lesson plans.
+
+---
+
+## 1. System Prerequisites & Installation (Real Local Tool)
+
+### Supported Platforms & Hardware
 - **Kali Linux / Parrot OS** (recommended — wireless & MITM tools pre-packaged)
 - **Debian / Ubuntu** (`apt-get`)
 - **Arch / BlackArch** (`pacman`), **Fedora / RHEL** (`dnf`)
+- **Hardware:** USB Wi-Fi adapter supporting **monitor mode & packet injection** for Layer 2 wireless labs (Ethernet or VM works for traffic analysis & replay).
 
 ### Step-by-Step Setup
 ```bash
-git clone https://github.com/your-repo/vortex-framework.git
+git clone https://github.com/phantomsujal/vortex-framework.git
 cd vortex-framework
 sudo ./setup.sh
 ```
@@ -48,7 +60,8 @@ sudo ./vortex_web.sh restart    # Restart after pulling updates
 ./vortex_web.sh logs            # Tail live server logs
 ```
 Open in your browser:
-- **Vortex Studio v2 (Recommended UI):** `http://localhost:1337/v2`
+- **Spatial Presentation & Keynote UI (`/betaUI`):** `http://localhost:1337/betaUI` *(also `/beta` — 14-act keynote, 8 themes, 4 room lighting presets, `A+ Projector` scale)*
+- **Vortex Studio v2 (Stable Operations Console):** `http://localhost:1337/v2`
 - **Main Dashboard (Classic v1):** `http://localhost:1337`
 - **Bettercap Hub (Classic v1):** `http://localhost:1337/bettercap`
 
@@ -114,7 +127,14 @@ Click **Inspect Contents & Hex** (or **Conversation**) inside the side Frame Ins
 ### 3.6 Executive Report Studio (`4`), Extensions (`5`) & Diagnostics (`6`)
 - **Report Studio:** Posture score (`0–100`, Grade `A–F`), 5×5 risk matrix, domain health bars, remediation status tracking (persisted), Evidence Locker, and one-click export packages (`JSON`, `PDF`, `CSV`, `MD`, `HTML`).
 - **Extensions:** Run modular plugins directly from the Web UI.
-- **Diagnostics:** Inspect privilege status, adapter state, toolchain readiness, and theme/density preferences (Obsidian, Flight Deck, Porcelain, Editorial Sand).
+- **Diagnostics:** Inspect privilege status, adapter state, toolchain readiness, **8 theme palettes** (`Abyss`, `OLED`, `Signal`, `Vapor`, `Flight`, `Prism`, `Lecture`, `Paper`), **4 optical room lighting modes** (`Standard`, `Projector`, `Low-Light`, `Bright`), and `A+ Projector` text scale inside `/betaUI`.
+
+### 3.7 Rebuilding & Redeploying the Vercel Demo-Only Site
+```bash
+python3 vercel-site/build_vercel_site.py
+npx vercel deploy vercel-site --prod --yes --scope phantom-8b0a --project vortex-framework
+```
+*(Builds `vercel-site/public/` and automatically excludes `workspace/` and raw `documentation/videos/demostration.mp4`.)*
 
 ---
 

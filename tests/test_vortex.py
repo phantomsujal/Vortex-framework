@@ -254,6 +254,69 @@ class TestWebServerAndSocketIO(unittest.TestCase):
         for key in ("captures", "credentials_log", "plugins", "reports"):
             self.assertIn(key, ws_json)
 
+    def test_beta_ui_and_docs_assets_routes_and_traversal(self):
+        ok_routes = (
+            "/betaUI",
+            "/betaUI/",
+            "/beta",
+            "/beta/",
+            "/betaUI/css/beta.css",
+            "/betaUI/css/beta-overhaul.css",
+            "/betaUI/css/beta-present.css",
+            "/betaUI/css/beta-story.css",
+            "/betaUI/css/beta-theater.css",
+            "/betaUI/css/beta-env.css",
+            "/betaUI/js/beta.js",
+            "/betaUI/js/beta-fx.js",
+            "/betaUI/js/beta-story.js",
+            "/betaUI/js/beta-theater.js",
+            "/docs-assets/01_vortex_ui_overview.png",
+            "/docs-assets/12_generated_pdf_report.png",
+            "/docs-videos/vortex_full_demo.webm",
+            "/docs-handouts/Vortex_Framework_Keynote_Handout.pdf",
+            "/docs-handouts/Vortex_Framework_Keynote_Deck.html",
+        )
+        for route in ok_routes:
+            resp = self.http_client.get(route)
+            self.assertEqual(resp.status_code, 200, f"Route {route} returned {resp.status_code}")
+            self.assertGreater(len(resp.data), 0, f"Route {route} returned empty body")
+            resp.close()
+
+        # Verify environment-adaptive themes are present in /betaUI HTML & CSS
+        beta_resp = self.http_client.get("/betaUI")
+        beta_html = beta_resp.get_data(as_text=True)
+        beta_resp.close()
+        for theme_id in ("abyss", "oled-stage", "emerald-ops", "sunset-synth", "titanium", "aurora-light", "lecture-hall", "paper"):
+            self.assertIn(theme_id, beta_html, f"Theme {theme_id} missing from /betaUI")
+        self.assertIn("toggleProjectorScale", beta_html)
+        self.assertIn("setDisplayEnv", beta_html)
+
+        # Verify path-traversal & disallowed-file rejection across all new static mounts
+        blocked_routes = (
+            "/betaUI/../../server.py",
+            "/betaUI/../v2/index.html",
+            "/betaUI/%2e%2e/%2e%2e/server.py",
+            "/docs-assets/../../web/server.py",
+            "/docs-assets/../USER_MANUAL.md",
+            "/docs-assets/%2e%2e%2f%2e%2e%2fetc%2fpasswd",
+            "/docs-assets/..%5c..%5cetc%5cpasswd",
+            "/docs-assets/nonexistent.png",
+            "/docs-videos/../../web/server.py",
+            "/docs-videos/%2e%2e/%2e%2e/README.md",
+            "/docs-videos/not_allowed.txt",
+            "/docs-handouts/../../web/server.py",
+            "/docs-handouts/convert_docs.py",
+            "/docs-handouts/USER_MANUAL.md",
+        )
+        for route in blocked_routes:
+            resp = self.http_client.get(route)
+            self.assertIn(
+                resp.status_code,
+                (400, 403, 404),
+                f"Expected traversal/disallowed route {route} to be rejected, got {resp.status_code}",
+            )
+            resp.close()
+
     def test_socketio_env_check_and_plugins(self):
         self.sio_client.get_received()
         self.sio_client.emit("run_env_check")

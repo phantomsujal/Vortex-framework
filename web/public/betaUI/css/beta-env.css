@@ -1,0 +1,338 @@
+/* ==========================================================================
+   VORTEX STUDIO BETA — OPTICAL DISPLAY OPTIMIZER
+   Tuned for Low-Quality Projectors · Low-Light / Dim Rooms · High-Glare Rooms
+   Pairs cleanly with ANY of the 8 themes via <html data-env="...">
+   ========================================================================== */
+
+/* ── 1. LOW-QUALITY PROJECTOR MODE (data-env="projector") ───────────────
+   Eliminates translucent haze, boosts black/white separation, thickens
+   borders & delicate strokes, and eliminates GPU-heavy backdrop blur.
+   ────────────────────────────────────────────────────────────────────────── */
+html[data-env="projector"] {
+    font-size: 16.5px;
+    -webkit-font-smoothing: auto;
+}
+html[data-env="projector"] .bx-aurora,
+html[data-env="projector"] .bx-orb,
+html[data-env="projector"] .bx-blob,
+html[data-env="projector"] .bx-constellation,
+html[data-env="projector"] .vx-card::before,
+html[data-env="projector"] .vx-kpi::before,
+html[data-env="projector"] .bx-launch-tile::before {
+    display: none !important;
+}
+html[data-env="projector"] .vx-sidebar,
+html[data-env="projector"] .vx-topbar,
+html[data-env="projector"] .vx-card,
+html[data-env="projector"] .vx-kpi,
+html[data-env="projector"] .vx-step,
+html[data-env="projector"] .bx-launch-tile,
+html[data-env="projector"] .bs-act,
+html[data-env="projector"] .bs-nav-rail,
+html[data-env="projector"] .vx-anchor-bar,
+html[data-env="projector"] .vx-theme-popover,
+html[data-env="projector"] .vx-console-drawer,
+html[data-env="projector"] .bx-presenter-hud,
+html[data-env="projector"] .bs-notes-card,
+html[data-env="projector"] .bx-mobile-dock {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+}
+html[data-env="projector"] .vx-sidebar,
+html[data-env="projector"] .vx-topbar,
+html[data-env="projector"] .bs-act,
+html[data-env="projector"] .vx-card,
+html[data-env="projector"] .vx-kpi,
+html[data-env="projector"] .vx-step,
+html[data-env="projector"] .bx-launch-tile,
+html[data-env="projector"] .bs-panel,
+html[data-env="projector"] .bs-nav-rail,
+html[data-env="projector"] .vx-theme-popover,
+html[data-env="projector"] .vx-console-drawer,
+html[data-env="projector"] .bx-presenter-hud,
+html[data-env="projector"] .bs-notes-card {
+    background: var(--bg-surface-solid) !important;
+    border: 1.5px solid var(--border-strong) !important;
+}
+html[data-env="projector"] .bx-hero--cinema {
+    background: var(--bg-surface-solid) !important;
+    border: 2px solid var(--accent-border) !important;
+    box-shadow: none !important;
+}
+html[data-env="projector"] .bx-hero-word {
+    background: none !important;
+    -webkit-background-clip: initial !important;
+    background-clip: initial !important;
+    color: var(--text-1) !important;
+    -webkit-text-fill-color: var(--text-1) !important;
+}
+html[data-env="projector"] .bx-hero-word:last-child {
+    color: var(--accent) !important;
+    -webkit-text-fill-color: var(--accent) !important;
+}
+html[data-env="projector"] .bs-eyebrow,
+html[data-env="projector"] .bs-badge,
+html[data-env="projector"] .vx-pill,
+html[data-env="projector"] .bx-marquee__pill,
+html[data-env="projector"] .vx-nav__label,
+html[data-env="projector"] .bs-nav-pill {
+    font-weight: 700 !important;
+}
+html[data-env="projector"] .bs-subtitle,
+html[data-env="projector"] .bs-ps-item p,
+html[data-env="projector"] .bs-tool-card__role,
+html[data-env="projector"] .bs-why-card p,
+html[data-env="projector"] .bs-campus-card p,
+html[data-env="projector"] .bx-hero__sub,
+html[data-env="projector"] .bt-leg-item,
+html[data-env="projector"] .bt-hotkey-card {
+    color: var(--text-1) !important;
+    font-weight: 500;
+}
+html[data-env="projector"] .bs-badge,
+html[data-env="projector"] .vx-pill,
+html[data-env="projector"] .bs-filter-btn,
+html[data-env="projector"] .bs-ch-btn,
+html[data-env="projector"] .bt-ch-btn,
+html[data-env="projector"] .bs-tool-card,
+html[data-env="projector"] .bs-ps-item,
+html[data-env="projector"] .bs-step-mini,
+html[data-env="projector"] .bs-pkt-card {
+    border-width: 1.5px !important;
+}
+html[data-env="projector"] .bs-nav-pill,
+html[data-env="projector"] .vx-nav__item,
+html[data-env="projector"] .bx-launch-tile__sub,
+html[data-env="projector"] .bs-hosts-tbl th,
+html[data-env="projector"] .bs-hosts-tbl td,
+html[data-env="projector"] .bs-pkt-card__meta {
+    color: var(--text-2) !important;
+}
+html[data-env="projector"] .bx-marquee {
+    mask-image: none !important;
+    -webkit-mask-image: none !important;
+    border: 1.5px solid var(--border-strong) !important;
+    background: var(--bg-surface-solid) !important;
+}
+html[data-env="projector"] .bx-marquee__track {
+    animation-duration: 46s;
+}
+html[data-env="projector"] .bs-term,
+html[data-env="projector"] .bs-hex-box,
+html[data-env="projector"] .bs-arp-stage {
+    border: 2px solid var(--border-strong) !important;
+    box-shadow: none !important;
+}
+html[data-env="projector"] .bs-term__body,
+html[data-env="projector"] .bs-hex-box {
+    font-size: 0.74rem !important;
+    font-weight: 500;
+}
+html[data-env="projector"] .bs-act::before { display: none !important; }
+html[data-env="projector"] .bx-nav-slider {
+    background: var(--accent-soft) !important;
+    border: 1.5px solid var(--accent) !important;
+    box-shadow: none !important;
+}
+html[data-env="projector"] .vx-btn--primary,
+html[data-env="projector"] .bs-nav-pill.active,
+html[data-env="projector"] .bt-ch-btn.active {
+    background: var(--accent) !important;
+    color: var(--accent-ink) !important;
+    box-shadow: none !important;
+    border: 1.5px solid transparent !important;
+}
+
+/* Force crisp high-contrast surfaces on light themes in projector mode */
+html[data-env="projector"][data-theme="aurora-light"],
+html[data-env="projector"][data-theme="paper"],
+html[data-env="projector"][data-theme="lecture-hall"] {
+    --border: rgba(15, 23, 42, 0.28);
+    --border-strong: rgba(15, 23, 42, 0.44);
+    --text-2: #0F172A;
+    --text-3: #1E293B;
+}
+html[data-env="projector"][data-theme="abyss"],
+html[data-env="projector"][data-theme="oled-stage"],
+html[data-env="projector"][data-theme="emerald-ops"],
+html[data-env="projector"][data-theme="sunset-synth"],
+html[data-env="projector"][data-theme="titanium"] {
+    --border: rgba(203, 213, 225, 0.30);
+    --border-strong: rgba(226, 232, 240, 0.48);
+    --text-1: #FFFFFF;
+    --text-2: #E2E8F0;
+    --text-3: #CBD5E1;
+}
+
+/* ── 2. LOW-LIGHT / DIM ROOM MODE (data-env="lowlight") ─────────────────
+   Calms glare and neon bloom so presenters & audiences stay comfortable
+   in dark lecture halls without crushing shadow detail.
+   ────────────────────────────────────────────────────────────────────────── */
+html[data-env="lowlight"] .bx-orb { opacity: 0.26 !important; filter: blur(110px); }
+html[data-env="lowlight"] .bx-blob { opacity: 0.14 !important; }
+html[data-env="lowlight"] .bx-constellation { opacity: 0.38 !important; }
+html[data-env="lowlight"] .bs-act::before { opacity: 0.12 !important; }
+html[data-env="lowlight"][data-theme="aurora-light"],
+html[data-env="lowlight"][data-theme="lecture-hall"] {
+    filter: brightness(0.84) sepia(0.08) contrast(0.98);
+}
+html[data-env="lowlight"][data-theme="paper"] {
+    filter: brightness(0.86) sepia(0.06);
+}
+html[data-env="lowlight"][data-theme="abyss"],
+html[data-env="lowlight"][data-theme="oled-stage"],
+html[data-env="lowlight"][data-theme="emerald-ops"],
+html[data-env="lowlight"][data-theme="sunset-synth"],
+html[data-env="lowlight"][data-theme="titanium"] {
+    --text-1: #E6EDF7;
+    --accent-glow: rgba(96, 148, 255, 0.14);
+}
+html[data-env="lowlight"] .vx-btn--primary {
+    box-shadow: none !important;
+}
+html[data-env="lowlight"] .bs-nav-pill.active,
+html[data-env="lowlight"] .vx-step.active {
+    box-shadow: none !important;
+}
+
+/* ── 3. HIGH-LIGHT / GLARE MODE (data-env="bright") ──────────────────────
+   Designed for sunlit classrooms and strong overhead fluorescent lights:
+   eliminates washout translucency, deepens shadows, saturates accents.
+   ────────────────────────────────────────────────────────────────────────── */
+html[data-env="bright"] .bx-orb { opacity: 0.16 !important; }
+html[data-env="bright"] .bx-blob { opacity: 0.12 !important; }
+html[data-env="bright"] .vx-sidebar,
+html[data-env="bright"] .vx-topbar,
+html[data-env="bright"] .bs-act,
+html[data-env="bright"] .vx-card,
+html[data-env="bright"] .vx-kpi,
+html[data-env="bright"] .bs-panel,
+html[data-env="bright"] .bs-nav-rail {
+    background: var(--bg-surface-solid) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-color: var(--border-strong) !important;
+    box-shadow: var(--shadow-md) !important;
+}
+html[data-env="bright"] .bx-hero--cinema {
+    border-width: 1.5px !important;
+    border-color: var(--border-strong) !important;
+}
+html[data-env="bright"] .bs-badge,
+html[data-env="bright"] .vx-pill,
+html[data-env="bright"] .bs-tool-card,
+html[data-env="bright"] .bs-ps-item,
+html[data-env="bright"] .bs-pkt-card {
+    border-color: var(--border-strong) !important;
+}
+html[data-env="bright"][data-theme="aurora-light"],
+html[data-env="bright"][data-theme="paper"],
+html[data-env="bright"][data-theme="lecture-hall"] {
+    --text-2: #0F172A;
+    --text-3: #334155;
+    --border-strong: rgba(15, 23, 42, 0.34);
+}
+
+/* ── AUTOMATIC OS HIGH-CONTRAST SUPPORT ───────────────────────────────── */
+@media (prefers-contrast: more) {
+    .vx-card, .bs-act, .bs-panel, .vx-sidebar, .vx-topbar {
+        border-width: 1.5px !important;
+        border-color: var(--border-strong) !important;
+    }
+    .bx-orb, .bx-blob { opacity: 0.12 !important; }
+}
+
+/* ── DISPLAY OPTIMIZER UI CONTROLS & LIVE CONTRAST PREVIEW ────────────── */
+.be-env-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+    margin-top: 8px;
+}
+.be-env-btn {
+    padding: 6px 6px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-recessed);
+    color: var(--text-2);
+    font-family: var(--font-mono);
+    font-size: 0.61rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+    transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+.be-env-btn:hover { color: var(--text-1); border-color: var(--accent-border); }
+.be-env-btn.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+    border-color: transparent;
+}
+
+.be-preview-card {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--bg-recessed);
+    border: 1px solid var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.be-preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.be-preview-head strong { font-size: 0.82rem; color: var(--text-1); }
+.be-preview-head span { font-family: var(--font-mono); font-size: 0.64rem; color: var(--text-3); }
+.be-swatch-strip {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.be-chip {
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    font-weight: 700;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-1);
+}
+.be-chip--t2 { color: var(--text-2); }
+.be-chip--t3 { color: var(--text-3); }
+.be-chip--acc { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.be-chip--ok { background: var(--ok-soft); color: var(--ok); border-color: var(--ok-border); }
+.be-chip--warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-border); }
+.be-chip--danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-border); }
+.be-combo-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+.be-combo-btn {
+    padding: 9px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 150ms ease, transform 150ms ease;
+}
+.be-combo-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+.be-combo-btn strong { display: block; font-size: 0.74rem; color: var(--text-1); margin-bottom: 2px; }
+.be-combo-btn span { display: block; font-family: var(--font-mono); font-size: 0.61rem; color: var(--text-3); }
+
+@media (max-width: 900px) {
+    .be-combo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+    .be-env-row, .be-combo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
